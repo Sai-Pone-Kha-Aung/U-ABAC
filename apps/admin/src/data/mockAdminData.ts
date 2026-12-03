@@ -1,0 +1,803 @@
+export type ReportStatus = 'Needs review' | 'Removed' | 'Kept';
+export type ReportReason =
+  | 'Spam'
+  | 'Misleading info'
+  | 'Privacy concern'
+  | 'Duplicate post'
+  | 'Abusive language';
+
+export interface ReportedPost {
+  id: string;
+  title: string;
+  placeName: string;
+  placeRating: string;
+  placeReviews: number;
+  placeDistance: string;
+  placePrice: string;
+  placeCategory: string;
+  placeHoursStatus: string;
+  authorName: string;
+  reportedBy: string;
+  reason: ReportReason;
+  status: ReportStatus;
+  submittedAt: string;
+  submittedTimestamp: number;
+  postedAt: string;
+  body: string;
+  photoUrl: string;
+  photoCount: number;
+  reportCount: number;
+  reporterQuote: string;
+  defaultPolicyReason: string;
+  defaultDecisionNote: string;
+}
+
+export type ShopStatus = 'Pending review' | 'Approved' | 'Changes requested' | 'Rejected';
+export type ShopCategory = 'Cafe' | 'Apartment' | 'Restaurant';
+export type RankTier = 'Platinum' | 'Gold' | 'Silver' | 'Bronze';
+
+export interface VerificationDocument {
+  name: string;
+  meta: string;
+  status: 'Received' | 'Pending';
+}
+
+export interface ShopApplication {
+  id: string;
+  name: string;
+  category: ShopCategory;
+  tier: RankTier;
+  tagline: string;
+  ownerName: string;
+  ownerEmail: string;
+  submittedAt: string;
+  submittedTimestamp: number;
+  verificationSummary: 'Documents ready' | 'Location to verify';
+  status: ShopStatus;
+  locationLine1: string;
+  locationLine2: string;
+  lat: number;
+  lng: number;
+  hours: string;
+  phone: string;
+  description: string;
+  amenities: string[];
+  coverUrl: string;
+  checklist: string[];
+  documents: VerificationDocument[];
+}
+
+export interface AdminPlace {
+  id: string;
+  name: string;
+  category: ShopCategory;
+  tier: RankTier;
+  status: 'Published' | 'Pending review';
+  rating: number;
+  reviewsCount: number;
+  distanceLabel: string;
+  priceRange: string;
+  locationLabel: string;
+  lat: number;
+  lng: number;
+  ownerName: string;
+  coverUrl: string;
+  applicationId?: string;
+}
+
+export const ABAC_CAMPUS_CENTER = {
+  lat: 13.6122,
+  lng: 100.8375,
+} as const;
+
+export type UserRole = 'User' | 'Shop owner';
+export type UserAccountStatus = 'Active' | 'Restricted';
+
+export interface UserActivityItem {
+  title: string;
+  subtitle: string;
+}
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  status: UserAccountStatus;
+  joinedAt: string;
+  emailVerified: boolean;
+  lastActive: string;
+  avatarUrl?: string;
+  publicExperiences: number;
+  savedPlaces: number;
+  previousViolations: number;
+  recentActivity: UserActivityItem[];
+}
+
+export type ActivityType = 'moderation' | 'shop' | 'user' | 'settings';
+
+export interface ActivityLogEntry {
+  id: string;
+  title: string;
+  subtitle: string;
+  admin: string;
+  timestampLabel: string;
+  timestamp: number;
+  type: ActivityType;
+}
+
+export interface WorkspaceSettings {
+  workspaceName: string;
+  defaultCampus: string;
+  timeZone: string;
+  defaultLanguage: string;
+  reviewShopsBeforePublishing: boolean;
+  notifyUsersOfModerationDecisions: boolean;
+  hideReportedContentAutomatically: boolean;
+  requireTwoFactorForAdmins: boolean;
+  sendNewSessionSecurityAlerts: boolean;
+  notifyNewReportedPosts: boolean;
+  notifyNewShopApplications: boolean;
+  weeklyCommunityDigest: boolean;
+}
+
+export const INITIAL_REPORTS: ReportedPost[] = [
+  {
+    id: 'RP-1048',
+    title: '“Best deals here...”',
+    placeName: 'Soi Kitchen',
+    placeRating: '4.7',
+    placeReviews: 86,
+    placeDistance: '400 m',
+    placePrice: '฿60–120',
+    placeCategory: 'Thai comfort food',
+    placeHoursStatus: 'Closed · Opens tomorrow at 11:00',
+    authorName: 'Ben T.',
+    reportedBy: 'Narin P.',
+    reason: 'Spam',
+    status: 'Needs review',
+    submittedAt: '10 Nov 2026, 09:12',
+    submittedTimestamp: 1794301920000,
+    postedAt: '09 Nov 2026',
+    body: 'Best deals here! Great basil chicken and a quick lunch near campus. See the offer link in the comments for more discounts.',
+    photoUrl: '/images/reported-post-photo.png',
+    photoCount: 2,
+    reportCount: 1,
+    reporterQuote:
+      '“The comments link to an unrelated promotion. Please check whether this post is advertising instead of a real experience.”',
+    defaultPolicyReason: 'Spam or unrelated promotion',
+    defaultDecisionNote: 'Unrelated commercial link. Remove the post and notify the author.',
+  },
+  {
+    id: 'RP-1049',
+    title: '“My visit today”',
+    placeName: 'Courtyard',
+    placeRating: '4.8',
+    placeReviews: 124,
+    placeDistance: '650 m',
+    placePrice: '฿80–180',
+    placeCategory: 'Coffee & bakery',
+    placeHoursStatus: 'Open now · Closes 20:00',
+    authorName: 'Arun V.',
+    reportedBy: 'Ploy K.',
+    reason: 'Misleading info',
+    status: 'Needs review',
+    submittedAt: '10 Nov 2026, 09:35',
+    submittedTimestamp: 1794303300000,
+    postedAt: '09 Nov 2026',
+    body: 'Stopped by after morning class. Note that they now stay open until midnight every day and offer free parking across the street.',
+    photoUrl: '/images/bean-bloom-cover.png',
+    photoCount: 1,
+    reportCount: 2,
+    reporterQuote:
+      '“The opening hours mentioned in this post are inaccurate — the café still closes at 20:00 and parking is limited.”',
+    defaultPolicyReason: 'Misleading place information',
+    defaultDecisionNote: 'Inaccurate hours may confuse students visiting late in the evening.',
+  },
+  {
+    id: 'RP-1050',
+    title: '“Room tour”',
+    placeName: 'The Park Living',
+    placeRating: '4.5',
+    placeReviews: 52,
+    placeDistance: '850 m',
+    placePrice: '฿6,500–9,000/mo',
+    placeCategory: 'Student apartment',
+    placeHoursStatus: 'Office open · 09:00–18:00',
+    authorName: 'Rin S.',
+    reportedBy: 'Anon. report',
+    reason: 'Privacy concern',
+    status: 'Needs review',
+    submittedAt: '10 Nov 2026, 09:48',
+    submittedTimestamp: 1794304080000,
+    postedAt: '09 Nov 2026',
+    body: 'Quick walkthrough of the 5th-floor corridor and balcony view facing campus.',
+    photoUrl: '/images/bean-bloom-cover.png',
+    photoCount: 3,
+    reportCount: 1,
+    reporterQuote:
+      '“One of the photos clearly shows a neighbor’s room number and personal delivery package.”',
+    defaultPolicyReason: 'Personal or private information',
+    defaultDecisionNote: 'Ask author to blur private details or remove the photo.',
+  },
+  {
+    id: 'RP-1051',
+    title: '“Weekend coffee”',
+    placeName: 'Bean & Bloom',
+    placeRating: '4.9',
+    placeReviews: 41,
+    placeDistance: '520 m',
+    placePrice: '฿75–160',
+    placeCategory: 'Coffee & pastries',
+    placeHoursStatus: 'Open now · Closes 19:00',
+    authorName: 'Ben T.',
+    reportedBy: 'Mali S.',
+    reason: 'Duplicate post',
+    status: 'Needs review',
+    submittedAt: '10 Nov 2026, 10:02',
+    submittedTimestamp: 1794304920000,
+    postedAt: '09 Nov 2026',
+    body: 'Quiet spot for weekend studying with reliable Wi-Fi and iced oat lattes.',
+    photoUrl: '/images/bean-bloom-cover.png',
+    photoCount: 2,
+    reportCount: 1,
+    reporterQuote: '“This is the exact same post uploaded three times in a row.”',
+    defaultPolicyReason: 'Duplicate submission',
+    defaultDecisionNote: 'Remove duplicate copy while keeping the original experience post.',
+  },
+  {
+    id: 'RP-1052',
+    title: '“Lunch at Soi”',
+    placeName: 'Soi Kitchen',
+    placeRating: '4.7',
+    placeReviews: 86,
+    placeDistance: '400 m',
+    placePrice: '฿60–120',
+    placeCategory: 'Thai comfort food',
+    placeHoursStatus: 'Closed · Opens tomorrow at 11:00',
+    authorName: 'Mali S.',
+    reportedBy: 'Anon. report',
+    reason: 'Abusive language',
+    status: 'Needs review',
+    submittedAt: '10 Nov 2026, 10:15',
+    submittedTimestamp: 1794305700000,
+    postedAt: '09 Nov 2026',
+    body: 'Waited 25 minutes during the lunch rush and left frustrated with the queue setup.',
+    photoUrl: '/images/reported-post-photo.png',
+    photoCount: 1,
+    reportCount: 2,
+    reporterQuote: '“Contains personal insults directed at staff in the comments.”',
+    defaultPolicyReason: 'Harassment or abusive language',
+    defaultDecisionNote: 'Violates community standards regarding respectful language.',
+  },
+  {
+    id: 'RP-1053',
+    title: '“A great little spot”',
+    placeName: 'Soi ABAC Café',
+    placeRating: '4.6',
+    placeReviews: 68,
+    placeDistance: '300 m',
+    placePrice: '฿65–140',
+    placeCategory: 'Study café',
+    placeHoursStatus: 'Open now · Closes 21:00',
+    authorName: 'Nicha T.',
+    reportedBy: 'Ben T.',
+    reason: 'Misleading info',
+    status: 'Needs review',
+    submittedAt: '10 Nov 2026, 10:28',
+    submittedTimestamp: 1794306480000,
+    postedAt: '09 Nov 2026',
+    body: 'Great seating upstairs with power outlets at every table and student discounts all week.',
+    photoUrl: '/images/bean-bloom-cover.png',
+    photoCount: 2,
+    reportCount: 1,
+    reporterQuote: '“Student discount ended last semester; post might mislead newcomers.”',
+    defaultPolicyReason: 'Outdated or misleading promotion',
+    defaultDecisionNote: 'Review accuracy with shop owner or clarify in moderation note.',
+  },
+  {
+    id: 'RP-1054',
+    title: '“Apartment update”',
+    placeName: 'The Park Living',
+    placeRating: '4.5',
+    placeReviews: 52,
+    placeDistance: '850 m',
+    placePrice: '฿6,500–9,000/mo',
+    placeCategory: 'Student apartment',
+    placeHoursStatus: 'Office open · 09:00–18:00',
+    authorName: 'Arun V.',
+    reportedBy: 'Rin S.',
+    reason: 'Spam',
+    status: 'Needs review',
+    submittedAt: '10 Nov 2026, 10:40',
+    submittedTimestamp: 1794307200000,
+    postedAt: '09 Nov 2026',
+    body: 'Check out my external broker link for rooms across Bang Bo with instant cashback.',
+    photoUrl: '/images/bean-bloom-cover.png',
+    photoCount: 1,
+    reportCount: 3,
+    reporterQuote: '“Unsolicited third-party broker advertising.”',
+    defaultPolicyReason: 'Spam or unrelated promotion',
+    defaultDecisionNote: 'Remove unauthorized commercial solicitation.',
+  },
+  {
+    id: 'RP-1055',
+    title: '“Coffee break”',
+    placeName: 'Courtyard',
+    placeRating: '4.8',
+    placeReviews: 124,
+    placeDistance: '650 m',
+    placePrice: '฿80–180',
+    placeCategory: 'Coffee & bakery',
+    placeHoursStatus: 'Open now · Closes 20:00',
+    authorName: 'Ploy Kittiya',
+    reportedBy: 'Arun V.',
+    reason: 'Duplicate post',
+    status: 'Needs review',
+    submittedAt: '10 Nov 2026, 10:55',
+    submittedTimestamp: 1794308100000,
+    postedAt: '09 Nov 2026',
+    body: 'Afternoon croissant and iced latte before group project review.',
+    photoUrl: '/images/bean-bloom-cover.png',
+    photoCount: 1,
+    reportCount: 1,
+    reporterQuote: '“Posted twice due to connection retry.”',
+    defaultPolicyReason: 'Duplicate submission',
+    defaultDecisionNote: 'Keep the earlier post and remove the duplicate entry.',
+  },
+];
+
+export const INITIAL_SHOPS: ShopApplication[] = [
+  {
+    id: 'AP-2104',
+    name: 'Bean & Bloom',
+    category: 'Cafe',
+    tier: 'Gold',
+    tagline: 'Cafe · Coffee, bakery & light bites',
+    ownerName: 'Kanya W.',
+    ownerEmail: 'kanya@example.com',
+    submittedAt: '09 Nov 2026',
+    submittedTimestamp: 1794214800000,
+    verificationSummary: 'Documents ready',
+    status: 'Pending review',
+    locationLine1: 'Bang Bo · Near Soi ABAC',
+    locationLine2: 'Samut Prakan, Thailand',
+    lat: 13.6134,
+    lng: 100.8389,
+    hours: 'Daily · 08:00–19:00',
+    phone: '02 000 0214',
+    description:
+      'A friendly neighborhood café serving freshly brewed coffee, small-batch bakes, and easy afternoons near campus.',
+    amenities: ['Wi-Fi', 'A/C', 'Takeaway', 'Parking'],
+    coverUrl: '/images/bean-bloom-cover.png',
+    checklist: [
+      'Owner identity verified',
+      'Business details complete',
+      'Map location checked',
+      'Appropriate page category',
+    ],
+    documents: [
+      {
+        name: 'Business registration.pdf',
+        meta: 'PDF · 284 KB · Uploaded 09 Nov',
+        status: 'Received',
+      },
+      {
+        name: 'Owner verification.pdf',
+        meta: 'PDF · 192 KB · Uploaded 09 Nov',
+        status: 'Received',
+      },
+      {
+        name: 'Location proof.jpg',
+        meta: 'JPG · 1.2 MB · Uploaded 09 Nov',
+        status: 'Received',
+      },
+    ],
+  },
+  {
+    id: 'AP-2105',
+    name: 'The River Residence',
+    category: 'Apartment',
+    tier: 'Silver',
+    tagline: 'Apartment · Furnished student studios',
+    ownerName: 'Anan S.',
+    ownerEmail: 'anan@example.com',
+    submittedAt: '09 Nov 2026',
+    submittedTimestamp: 1794225600000,
+    verificationSummary: 'Documents ready',
+    status: 'Pending review',
+    locationLine1: 'Bang Sao Thong · 600 m from campus',
+    locationLine2: 'Samut Prakan, Thailand',
+    lat: 13.6161,
+    lng: 100.8342,
+    hours: 'Mon–Sat · 09:00–18:00',
+    phone: '02 000 0389',
+    description:
+      'Quiet student residence with keycard entry, study lounge, shuttle service to ABAC Suvarnabhumi, and high-speed fiber internet.',
+    amenities: ['Keycard access', 'Shuttle', 'Study lounge', 'Parking'],
+    coverUrl: '/images/bean-bloom-cover.png',
+    checklist: [
+      'Owner identity verified',
+      'Business details complete',
+      'Map location checked',
+      'Appropriate page category',
+    ],
+    documents: [
+      {
+        name: 'Property license.pdf',
+        meta: 'PDF · 410 KB · Uploaded 09 Nov',
+        status: 'Received',
+      },
+      {
+        name: 'Owner verification.pdf',
+        meta: 'PDF · 178 KB · Uploaded 09 Nov',
+        status: 'Received',
+      },
+      {
+        name: 'Building exterior.jpg',
+        meta: 'JPG · 980 KB · Uploaded 09 Nov',
+        status: 'Received',
+      },
+    ],
+  },
+  {
+    id: 'AP-2106',
+    name: 'Noodle Corner',
+    category: 'Restaurant',
+    tier: 'Bronze',
+    tagline: 'Restaurant · Boat noodles & quick lunch',
+    ownerName: 'Krit P.',
+    ownerEmail: 'krit@example.com',
+    submittedAt: '10 Nov 2026',
+    submittedTimestamp: 1794290400000,
+    verificationSummary: 'Location to verify',
+    status: 'Pending review',
+    locationLine1: 'Soi ABAC Main Gate',
+    locationLine2: 'Samut Prakan, Thailand',
+    lat: 13.6088,
+    lng: 100.8384,
+    hours: 'Daily · 10:30–20:30',
+    phone: '02 000 0412',
+    description:
+      'Family-run noodle shop offering comforting boat noodles, braised pork rice, and herbal iced drinks at student-friendly prices.',
+    amenities: ['A/C', 'Dine-in', 'Takeaway', 'QR Payment'],
+    coverUrl: '/images/reported-post-photo.png',
+    checklist: [
+      'Owner identity verified',
+      'Business details complete',
+      'Map location pending pin confirmation',
+      'Appropriate page category',
+    ],
+    documents: [
+      {
+        name: 'Food permit.pdf',
+        meta: 'PDF · 215 KB · Uploaded 10 Nov',
+        status: 'Received',
+      },
+      {
+        name: 'Owner verification.pdf',
+        meta: 'PDF · 164 KB · Uploaded 10 Nov',
+        status: 'Received',
+      },
+    ],
+  },
+  {
+    id: 'AP-2107',
+    name: 'Little Oak Café',
+    category: 'Cafe',
+    tier: 'Platinum',
+    tagline: 'Cafe · Matcha bar & study tables',
+    ownerName: 'Nicha T.',
+    ownerEmail: 'nicha@example.com',
+    submittedAt: '10 Nov 2026',
+    submittedTimestamp: 1794297600000,
+    verificationSummary: 'Documents ready',
+    status: 'Pending review',
+    locationLine1: 'Bang Bo · Lakefront Walk',
+    locationLine2: 'Samut Prakan, Thailand',
+    lat: 13.6146,
+    lng: 100.8421,
+    hours: 'Daily · 08:30–20:00',
+    phone: '02 000 0518',
+    description:
+      'Bright minimalist café focused on ceremonial matcha, pour-over coffee, and quiet study booths with power outlets.',
+    amenities: ['Wi-Fi', 'Power outlets', 'A/C', 'Takeaway'],
+    coverUrl: '/images/bean-bloom-cover.png',
+    checklist: [
+      'Owner identity verified',
+      'Business details complete',
+      'Map location checked',
+      'Appropriate page category',
+    ],
+    documents: [
+      {
+        name: 'Business registration.pdf',
+        meta: 'PDF · 298 KB · Uploaded 10 Nov',
+        status: 'Received',
+      },
+      {
+        name: 'Owner verification.pdf',
+        meta: 'PDF · 204 KB · Uploaded 10 Nov',
+        status: 'Received',
+      },
+      {
+        name: 'Location proof.jpg',
+        meta: 'JPG · 1.4 MB · Uploaded 10 Nov',
+        status: 'Received',
+      },
+    ],
+  },
+];
+
+export const INITIAL_PLACES: AdminPlace[] = [
+  {
+    id: 'PL-1001',
+    name: 'The Courtyard Café',
+    category: 'Cafe',
+    tier: 'Platinum',
+    status: 'Published',
+    rating: 4.8,
+    reviewsCount: 124,
+    distanceLabel: '650 m',
+    priceRange: '฿80–180',
+    locationLabel: 'Bang Bo · Near Campus Lake',
+    lat: 13.6139,
+    lng: 100.8357,
+    ownerName: 'Narin P.',
+    coverUrl: '/images/bean-bloom-cover.png',
+  },
+  {
+    id: 'PL-1002',
+    name: 'Soi Kitchen',
+    category: 'Restaurant',
+    tier: 'Gold',
+    status: 'Published',
+    rating: 4.7,
+    reviewsCount: 86,
+    distanceLabel: '400 m',
+    priceRange: '฿60–120',
+    locationLabel: 'Soi ABAC · North Alley',
+    lat: 13.6112,
+    lng: 100.8396,
+    ownerName: 'Suda K.',
+    coverUrl: '/images/reported-post-photo.png',
+  },
+  {
+    id: 'PL-1003',
+    name: 'The Park Living',
+    category: 'Apartment',
+    tier: 'Gold',
+    status: 'Published',
+    rating: 4.5,
+    reviewsCount: 52,
+    distanceLabel: '850 m',
+    priceRange: '฿6,500–9,000/mo',
+    locationLabel: 'Bang Sao Thong · East Residence',
+    lat: 13.6154,
+    lng: 100.8405,
+    ownerName: 'Pravit M.',
+    coverUrl: '/images/bean-bloom-cover.png',
+  },
+  {
+    id: 'PL-1004',
+    name: 'Soi ABAC Café',
+    category: 'Cafe',
+    tier: 'Silver',
+    status: 'Published',
+    rating: 4.6,
+    reviewsCount: 68,
+    distanceLabel: '300 m',
+    priceRange: '฿65–140',
+    locationLabel: 'Soi ABAC · Study Corner',
+    lat: 13.6104,
+    lng: 100.8363,
+    ownerName: 'Pim L.',
+    coverUrl: '/images/bean-bloom-cover.png',
+  },
+  {
+    id: 'PL-1005',
+    name: 'Bang Bo Grill House',
+    category: 'Restaurant',
+    tier: 'Bronze',
+    status: 'Published',
+    rating: 4.2,
+    reviewsCount: 19,
+    distanceLabel: '920 m',
+    priceRange: '฿90–220',
+    locationLabel: 'Bang Bo · Evening Market',
+    lat: 13.6094,
+    lng: 100.8414,
+    ownerName: 'Tawan R.',
+    coverUrl: '/images/reported-post-photo.png',
+  },
+];
+
+export const INITIAL_USERS: AdminUser[] = [
+  {
+    id: 'US-3101',
+    name: 'Ploy Kittiya',
+    email: 'ploy@example.com',
+    role: 'User',
+    status: 'Active',
+    joinedAt: '12 Oct 2026',
+    emailVerified: true,
+    lastActive: 'today at 09:36',
+    avatarUrl: '/images/ploy-avatar.png',
+    publicExperiences: 12,
+    savedPlaces: 28,
+    previousViolations: 0,
+    recentActivity: [
+      { title: 'Shared an experience', subtitle: 'The Courtyard Café · 08 Nov 2026' },
+      { title: 'Saved a place', subtitle: 'The Park Living · 07 Nov 2026' },
+      { title: 'Updated preferences', subtitle: 'Food & apartment needs · 04 Nov 2026' },
+    ],
+  },
+  {
+    id: 'US-3102',
+    name: 'Narin P.',
+    email: 'narin@example.com',
+    role: 'Shop owner',
+    status: 'Active',
+    joinedAt: '02 Sep 2026',
+    emailVerified: true,
+    lastActive: 'today at 09:12',
+    publicExperiences: 8,
+    savedPlaces: 14,
+    previousViolations: 0,
+    recentActivity: [
+      { title: 'Reported a post', subtitle: 'Soi Kitchen · 10 Nov 2026' },
+      { title: 'Updated shop hours', subtitle: 'The Courtyard Café · 06 Nov 2026' },
+    ],
+  },
+  {
+    id: 'US-3103',
+    name: 'Mali S.',
+    email: 'mali@example.com',
+    role: 'User',
+    status: 'Restricted',
+    joinedAt: '19 Aug 2026',
+    emailVerified: true,
+    lastActive: '09 Nov 2026',
+    publicExperiences: 5,
+    savedPlaces: 9,
+    previousViolations: 2,
+    recentActivity: [
+      { title: 'Account restricted', subtitle: 'Policy review · 09 Nov 2026' },
+      { title: 'Reported a post', subtitle: 'Bean & Bloom · 08 Nov 2026' },
+    ],
+  },
+  {
+    id: 'US-3104',
+    name: 'Kanya W.',
+    email: 'kanya@example.com',
+    role: 'Shop owner',
+    status: 'Active',
+    joinedAt: '28 Oct 2026',
+    emailVerified: true,
+    lastActive: 'yesterday at 18:10',
+    publicExperiences: 3,
+    savedPlaces: 11,
+    previousViolations: 0,
+    recentActivity: [
+      { title: 'Submitted shop application', subtitle: 'Bean & Bloom · 09 Nov 2026' },
+    ],
+  },
+  {
+    id: 'US-3105',
+    name: 'Ben T.',
+    email: 'ben@example.com',
+    role: 'User',
+    status: 'Active',
+    joinedAt: '15 Oct 2026',
+    emailVerified: true,
+    lastActive: 'today at 08:40',
+    publicExperiences: 16,
+    savedPlaces: 22,
+    previousViolations: 1,
+    recentActivity: [
+      { title: 'Shared an experience', subtitle: 'Soi Kitchen · 09 Nov 2026' },
+    ],
+  },
+  {
+    id: 'US-3106',
+    name: 'Rin S.',
+    email: 'rin@example.com',
+    role: 'User',
+    status: 'Active',
+    joinedAt: '21 Oct 2026',
+    emailVerified: true,
+    lastActive: 'yesterday at 20:05',
+    publicExperiences: 9,
+    savedPlaces: 19,
+    previousViolations: 0,
+    recentActivity: [
+      { title: 'Saved a place', subtitle: 'Little Oak Café · 08 Nov 2026' },
+    ],
+  },
+  {
+    id: 'US-3107',
+    name: 'Arun V.',
+    email: 'arun@example.com',
+    role: 'User',
+    status: 'Active',
+    joinedAt: '05 Nov 2026',
+    emailVerified: true,
+    lastActive: 'today at 07:50',
+    publicExperiences: 4,
+    savedPlaces: 7,
+    previousViolations: 0,
+    recentActivity: [
+      { title: 'Shared an experience', subtitle: 'Courtyard · 09 Nov 2026' },
+    ],
+  },
+  {
+    id: 'US-3108',
+    name: 'Nicha T.',
+    email: 'nicha@example.com',
+    role: 'Shop owner',
+    status: 'Active',
+    joinedAt: '30 Oct 2026',
+    emailVerified: true,
+    lastActive: 'today at 10:02',
+    publicExperiences: 6,
+    savedPlaces: 16,
+    previousViolations: 0,
+    recentActivity: [
+      { title: 'Submitted shop application', subtitle: 'Little Oak Café · 10 Nov 2026' },
+    ],
+  },
+];
+
+export const INITIAL_SETTINGS: WorkspaceSettings = {
+  workspaceName: 'U-ABAC',
+  defaultCampus: 'ABAC Suvarnabhumi',
+  timeZone: 'Asia/Bangkok · UTC+7',
+  defaultLanguage: 'English',
+  reviewShopsBeforePublishing: true,
+  notifyUsersOfModerationDecisions: true,
+  hideReportedContentAutomatically: false,
+  requireTwoFactorForAdmins: true,
+  sendNewSessionSecurityAlerts: true,
+  notifyNewReportedPosts: true,
+  notifyNewShopApplications: true,
+  weeklyCommunityDigest: false,
+};
+
+export const INITIAL_ACTIVITY_LOG: ActivityLogEntry[] = [
+  {
+    id: 'ACT-001',
+    title: 'Approved a shop page',
+    subtitle: 'The Courtyard Café · AP-2098',
+    admin: 'Admin',
+    timestampLabel: '09 Nov · 09:15',
+    timestamp: 1794190500000,
+    type: 'shop',
+  },
+  {
+    id: 'ACT-002',
+    title: 'Reviewed a reported post',
+    subtitle: 'No violation found · RP-1042',
+    admin: 'Admin',
+    timestampLabel: '09 Nov · 10:24',
+    timestamp: 1794194640000,
+    type: 'moderation',
+  },
+  {
+    id: 'ACT-003',
+    title: 'Restricted an account',
+    subtitle: 'Mali S. · US-3097 · Policy review',
+    admin: 'Admin',
+    timestampLabel: '09 Nov · 11:40',
+    timestamp: 1794199200000,
+    type: 'user',
+  },
+  {
+    id: 'ACT-004',
+    title: 'Updated workspace settings',
+    subtitle: 'Notification preferences changed',
+    admin: 'Admin',
+    timestampLabel: '09 Nov · 14:52',
+    timestamp: 1794210720000,
+    type: 'settings',
+  },
+];

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "codegraph": {
+      "command": "/Users/y2k/school/sp1/U-ABAC/node_modules/.bin/codegraph",
+      "args": [
+        "serve",
+        "--mcp",
+        "--path",
+        "/Users/y2k/school/sp1/U-ABAC"
+      ]
+    }
+  }
+}
