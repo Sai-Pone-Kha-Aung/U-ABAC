@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Pagination } from './Pagination';
 import { cn } from './tokens';
 
 export interface DataTableColumn<T> {
@@ -16,9 +17,14 @@ export interface DataTableProps<T> {
   footer?: ReactNode;
   emptyState?: ReactNode;
   highlightFirstRow?: boolean;
+  paginated?: boolean;
+  defaultPageSize?: number;
+  pageSizeOptions?: number[];
   className?: string;
   caption?: string;
 }
+
+const DEFAULT_PAGE_SIZE_OPTIONS = [5, 10, 25];
 
 export function DataTable<T>({
   columns,
@@ -27,9 +33,29 @@ export function DataTable<T>({
   footer,
   emptyState,
   highlightFirstRow = false,
+  paginated = true,
+  defaultPageSize = 5,
+  pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
   className,
   caption,
 }: DataTableProps<T>) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(defaultPageSize);
+
+  const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
+
+  const visibleRows = useMemo(() => {
+    if (!paginated) return data;
+    const start = (currentPage - 1) * pageSize;
+    return data.slice(start, start + pageSize);
+  }, [data, paginated, currentPage, pageSize]);
+
   if (data.length === 0 && emptyState) {
     return <>{emptyState}</>;
   }
@@ -56,7 +82,7 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody className="divide-y divide-border-subtle">
-            {data.map((row, idx) => (
+            {visibleRows.map((row, idx) => (
               <tr
                 key={rowKey(row)}
                 className={cn(
@@ -74,8 +100,25 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+
+      {paginated && (
+        <div className="px-6 py-4 border-t border-border-subtle bg-surface-subtle/40">
+          <Pagination
+            currentPage={currentPage}
+            totalItems={data.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            pageSizeOptions={pageSizeOptions}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setCurrentPage(1);
+            }}
+          />
+        </div>
+      )}
+
       {footer && (
-        <div className="px-6 py-4 border-t border-border-subtle text-small text-secondary">
+        <div className="px-6 py-3.5 border-t border-border-subtle text-xs sm:text-small text-secondary">
           {footer}
         </div>
       )}

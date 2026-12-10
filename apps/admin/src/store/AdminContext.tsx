@@ -54,6 +54,7 @@ interface AdminContextValue {
   activeUsersCount: number;
   removeReport: (reportId: string, reason: string) => void;
   keepReport: (reportId: string, note: string) => void;
+  escalateReport: (reportId: string, note: string) => void;
   approveShop: (shopId: string, note: string) => void;
   requestShopChanges: (shopId: string, note: string) => void;
   rejectShop: (shopId: string, note: string) => void;
@@ -106,23 +107,41 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   };
 
   const removeReport = (reportId: string, reason: string) => {
+    const item = reports.find((r) => r.id === reportId);
+    const kind = item?.contentType ?? 'post';
     setReports((prev) =>
       prev.map((r) => (r.id === reportId ? { ...r, status: 'Removed' } : r)),
     );
-    appendLog('Removed a reported post', `${reason} · ${reportId}`, 'moderation');
-    setToastMessage(`Post ${reportId} removed and recorded in activity log.`);
+    appendLog(`Removed a reported ${kind}`, `${reason} · ${reportId}`, 'moderation');
+    setToastMessage(`Reported ${kind} (${reportId}) removed and logged.`);
   };
 
   const keepReport = (reportId: string, note: string) => {
+    const item = reports.find((r) => r.id === reportId);
+    const kind = item?.contentType ?? 'post';
     setReports((prev) =>
       prev.map((r) => (r.id === reportId ? { ...r, status: 'Kept' } : r)),
     );
     appendLog(
-      'Reviewed a reported post',
+      `Kept a reported ${kind}`,
       `${note || 'No violation found'} · ${reportId}`,
       'moderation',
     );
-    setToastMessage(`Post ${reportId} kept and marked as reviewed.`);
+    setToastMessage(`Reported ${kind} (${reportId}) kept and marked as reviewed.`);
+  };
+
+  const escalateReport = (reportId: string, note: string) => {
+    const item = reports.find((r) => r.id === reportId);
+    const kind = item?.contentType ?? 'post';
+    setReports((prev) =>
+      prev.map((r) => (r.id === reportId ? { ...r, status: 'Escalated' } : r)),
+    );
+    appendLog(
+      `Escalated a reported ${kind}`,
+      `${note || 'Needs senior admin review'} · ${reportId}`,
+      'moderation',
+    );
+    setToastMessage(`Report ${reportId} escalated for senior review.`);
   };
 
   const approveShop = (shopId: string, note: string) => {
@@ -455,7 +474,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<AdminContextValue>(() => {
-    const pendingReportsCount = reports.filter((r) => r.status === 'Needs review').length;
+    const pendingReportsCount = reports.filter(
+      (r) => r.status === 'Needs review' || r.status === 'Escalated',
+    ).length;
     const pendingShopsCount = shops.filter((s) => s.status === 'Pending review').length;
     const inactiveDelta =
       users.filter((u) => u.status !== 'Active').length -
@@ -499,6 +520,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       activeUsersCount: 2418 - inactiveDelta,
       removeReport,
       keepReport,
+      escalateReport,
       approveShop,
       requestShopChanges,
       rejectShop,

@@ -6,10 +6,12 @@ import {
   Card,
   CardHeader,
   PageHeader,
+  Pagination,
   SelectInput,
   StatCard,
 } from '../../design-system';
 import { useAdmin } from '../../store/AdminContext';
+import { ContentTypeBadge } from '../moderation/components/ContentTypeBadge';
 
 export default function DashboardPage() {
   const {
@@ -21,25 +23,38 @@ export default function DashboardPage() {
     activeUsersCount,
   } = useAdmin();
   const [reportSort, setReportSort] = useState<'oldest' | 'newest'>('oldest');
+  const [reportsPage, setReportsPage] = useState(1);
+  const [usersPage, setUsersPage] = useState(1);
+
+  const REPORTS_PAGE_SIZE = 2;
+  const USERS_PAGE_SIZE = 3;
+
+  const sortedReports = useMemo(() => {
+    const pending = reports.filter(
+      (r) => r.status === 'Needs review' || r.status === 'Escalated',
+    );
+    const source = pending.length > 0 ? pending : reports;
+    return [...source].sort((a, b) =>
+      reportSort === 'oldest'
+        ? a.submittedTimestamp - b.submittedTimestamp
+        : b.submittedTimestamp - a.submittedTimestamp,
+    );
+  }, [reports, reportSort]);
 
   const previewReports = useMemo(() => {
-    const pending = reports.filter((r) => r.status === 'Needs review');
-    const source = pending.length > 0 ? pending : reports;
-    return [...source]
-      .sort((a, b) =>
-        reportSort === 'oldest'
-          ? a.submittedTimestamp - b.submittedTimestamp
-          : b.submittedTimestamp - a.submittedTimestamp,
-      )
-      .slice(0, 2);
-  }, [reports, reportSort]);
+    const start = (reportsPage - 1) * REPORTS_PAGE_SIZE;
+    return sortedReports.slice(start, start + REPORTS_PAGE_SIZE);
+  }, [sortedReports, reportsPage]);
 
   const previewShop = useMemo(
     () => shops.find((s) => s.status === 'Pending review') ?? shops[0],
     [shops],
   );
 
-  const previewUsers = useMemo(() => users.slice(0, 3), [users]);
+  const previewUsers = useMemo(() => {
+    const start = (usersPage - 1) * USERS_PAGE_SIZE;
+    return users.slice(start, start + USERS_PAGE_SIZE);
+  }, [users, usersPage]);
 
   return (
     <div className="space-y-6">
@@ -99,7 +114,12 @@ export default function DashboardPage() {
               {previewReports.map((report) => (
                 <tr key={report.id}>
                   <td className="py-4 pr-4 text-small font-medium text-text whitespace-nowrap">
-                    {report.title} / {report.placeName}
+                    <div className="flex items-center gap-2">
+                      <ContentTypeBadge type={report.contentType} />
+                      <span>
+                        {report.title} / {report.placeName}
+                      </span>
+                    </div>
                   </td>
                   <td className="py-4 px-4 text-small text-text whitespace-nowrap">
                     {report.reportedBy}
@@ -111,7 +131,7 @@ export default function DashboardPage() {
                     <Badge
                       variant="text"
                       tone={
-                        report.status === 'Needs review'
+                        report.status === 'Needs review' || report.status === 'Escalated'
                           ? 'warning'
                           : report.status === 'Removed'
                             ? 'danger'
@@ -136,6 +156,15 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          compact
+          currentPage={reportsPage}
+          totalItems={sortedReports.length}
+          pageSize={REPORTS_PAGE_SIZE}
+          onPageChange={setReportsPage}
+          className="mt-4 pt-4 border-t border-border-subtle"
+        />
       </Card>
 
       {/* Shop approvals preview */}
@@ -253,6 +282,15 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          compact
+          currentPage={usersPage}
+          totalItems={users.length}
+          pageSize={USERS_PAGE_SIZE}
+          onPageChange={setUsersPage}
+          className="mt-4 pt-4 border-t border-border-subtle"
+        />
       </Card>
     </div>
   );
