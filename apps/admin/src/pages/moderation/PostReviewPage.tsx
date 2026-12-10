@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { ArrowRight, Star } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -12,6 +12,8 @@ import {
   TextArea,
 } from '../../design-system';
 import { useAdmin } from '../../store/AdminContext';
+import { ContentTypeBadge } from './components/ContentTypeBadge';
+import { MediaInspector } from './components/MediaInspector';
 
 const POLICY_REASONS = [
   { value: 'Spam or unrelated promotion', label: 'Spam or unrelated promotion' },
@@ -24,9 +26,19 @@ const POLICY_REASONS = [
 export default function PostReviewPage() {
   const { reportId } = useParams<{ reportId: string }>();
   const navigate = useNavigate();
-  const { reports, removeReport, keepReport } = useAdmin();
+  const { reports, removeReport, keepReport, escalateReport } = useAdmin();
 
   const report = reports.find((r) => r.id === reportId) ?? reports[0];
+
+  const nextPendingReport = useMemo(
+    () =>
+      reports.find(
+        (r) =>
+          r.id !== report?.id &&
+          (r.status === 'Needs review' || r.status === 'Escalated'),
+      ),
+    [reports, report?.id],
+  );
 
   const [policyReason, setPolicyReason] = useState(
     report?.defaultPolicyReason ?? 'Spam or unrelated promotion',
@@ -35,6 +47,13 @@ export default function PostReviewPage() {
     report?.defaultDecisionNote ?? '',
   );
   const [removeModalOpen, setRemoveModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (report) {
+      setPolicyReason(report.defaultPolicyReason);
+      setDecisionNote(report.defaultDecisionNote);
+    }
+  }, [report?.id]);
 
   if (!report) {
     return (
@@ -48,31 +67,68 @@ export default function PostReviewPage() {
     );
   }
 
+  const contentLabel = report.contentType;
+
   const handleConfirmRemove = (modalReason: string) => {
     removeReport(report.id, modalReason);
     setRemoveModalOpen(false);
-    navigate('/moderation');
+    if (nextPendingReport) {
+      navigate(`/moderation/${nextPendingReport.id}`);
+    } else {
+      navigate('/moderation');
+    }
   };
 
-  const handleKeepPost = () => {
+  const handleKeepContent = () => {
     keepReport(report.id, decisionNote || 'No violation found');
-    navigate('/moderation');
+    if (nextPendingReport) {
+      navigate(`/moderation/${nextPendingReport.id}`);
+    } else {
+      navigate('/moderation');
+    }
+  };
+
+  const handleEscalate = () => {
+    escalateReport(report.id, decisionNote || 'Escalated for senior review');
   };
 
   return (
     <div>
       <PageHeader
-        title="Review reported post"
+        title={`Review reported ${contentLabel}`}
         subtitle={`Moderation / Report ${report.id} · Submitted ${report.submittedAt}`}
         backTo="/moderation"
-        backLabel="Back to reports"
+        backLabel="Back to queue"
+        meta={
+          nextPendingReport && (
+            <Button
+              to={`/moderation/${nextPendingReport.id}`}
+              variant="secondary"
+              size="md"
+              rightIcon={<ArrowRight size={15} aria-hidden="true" />}
+            >
+              Next pending
+            </Button>
+          )
+        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
         {/* Left main column */}
         <div className="space-y-6">
           <Card padding="lg">
-            <h2 className="text-[1.125rem] font-bold text-text">Reported experience</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[1.125rem] font-bold text-text">
+                Reported {contentLabel}
+              </h2>
+              <div className="flex items-center gap-2">
+                <ContentTypeBadge type={report.contentType} size="md" />
+                {report.priority === 'High' && (
+                  <Badge tone="danger">High priority</Badge>
+                )}
+              </div>
+            </div>
+
             <h3 className="text-[1.5rem] font-bold text-text mt-3 tracking-[-0.015em]">
               {report.title}
             </h3>
@@ -80,19 +136,17 @@ export default function PostReviewPage() {
               {report.authorName} · {report.placeName} · Posted {report.postedAt}
             </p>
 
-            <div className="mt-5 overflow-hidden rounded-2xl border border-border-subtle">
-              <img
-                src={report.photoUrl}
-                alt={`Photo attached to ${report.placeName} experience`}
-                className="w-full h-[260px] sm:h-[300px] object-cover block"
-              />
-            </div>
+            {/* Adaptive Post / Photo Gallery / Video Review Inspector */}
+            <MediaInspector report={report} />
 
             <p className="text-body text-text mt-5 leading-relaxed">{report.body}</p>
 
             <p className="text-small text-secondary mt-5">
-              Public post · {report.photoCount} {report.photoCount === 1 ? 'photo' : 'photos'} ·{' '}
-              {report.reportCount} {report.reportCount === 1 ? 'report' : 'reports'}
+              Public {contentLabel} ·{' '}
+              {report.contentType === 'video'
+                ? `Duration ${report.videoDurationLabel ?? '0:42'}`
+                : `${report.mediaUrls.length} ${report.mediaUrls.length === 1 ? 'photo' : 'photos'}`}{' '}
+              · {report.reportCount} {report.reportCount === 1 ? 'report' : 'reports'}
             </p>
           </Card>
 
@@ -100,6 +154,7 @@ export default function PostReviewPage() {
             <h2 className="text-[1.125rem] font-bold text-text">Why this was reported</h2>
             <p className="text-small sm:text-body font-semibold text-text mt-4">
               {report.reason} · Reported by {report.reportedBy}
+              {report.flaggedAtLabel ? ` · Flagged at ${report.flaggedAtLabel}` : ''}
             </p>
             <p className="text-body text-secondary mt-3 leading-relaxed">
               {report.reporterQuote}
@@ -144,9 +199,11 @@ export default function PostReviewPage() {
                 tone={
                   report.status === 'Needs review'
                     ? 'primary'
-                    : report.status === 'Removed'
-                      ? 'danger'
-                      : 'positive'
+                    : report.status === 'Escalated'
+                      ? 'warning'
+                      : report.status === 'Removed'
+                        ? 'danger'
+                        : 'positive'
                 }
               >
                 {report.status}
@@ -172,29 +229,35 @@ export default function PostReviewPage() {
 
             <div className="space-y-3 mt-6">
               <Button
-                variant="primary"
+                variant="danger"
                 size="lg"
                 fullWidth
                 onClick={() => setRemoveModalOpen(true)}
               >
-                Remove post
+                Remove {contentLabel}
               </Button>
-              <Button variant="secondary" size="lg" fullWidth onClick={handleKeepPost}>
-                Keep post
+              <Button variant="secondary" size="lg" fullWidth onClick={handleKeepContent}>
+                Keep {contentLabel}
               </Button>
+              {report.status !== 'Escalated' && (
+                <Button variant="muted" size="md" fullWidth onClick={handleEscalate}>
+                  Escalate for senior review
+                </Button>
+              )}
             </div>
           </Card>
         </div>
       </div>
 
-      {/* Confirm remove post modal (Figma 7:122) */}
+      {/* Confirm remove content modal */}
       <ConfirmModal
         open={removeModalOpen}
-        title="Remove this post?"
-        description="The post will no longer be visible to users. The author will receive the reason and can appeal."
+        title={`Remove this ${contentLabel}?`}
+        description={`This ${contentLabel} will no longer be visible to users. The author will receive the reason and can appeal.`}
         reasonLabel="Reason for this action"
         defaultReason={policyReason}
-        confirmLabel="Remove post"
+        confirmLabel={`Remove ${contentLabel}`}
+        confirmVariant="danger"
         onCancel={() => setRemoveModalOpen(false)}
         onConfirm={handleConfirmRemove}
       />

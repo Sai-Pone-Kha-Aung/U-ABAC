@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import {
   Button,
   Card,
   FilterBar,
   PageHeader,
+  Pagination,
   SelectInput,
   StateCard,
   TextInput,
@@ -29,6 +30,8 @@ export default function ActivityLogPage() {
   const [search, setSearch] = useState('');
   const [actionType, setActionType] = useState('all');
   const [order, setOrder] = useState<'oldest' | 'newest'>('oldest');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
 
   const filteredEntries = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -47,6 +50,19 @@ export default function ActivityLogPage() {
         order === 'oldest' ? a.timestamp - b.timestamp : b.timestamp - a.timestamp,
       );
   }, [activityLog, search, actionType, order]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / pageSize));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
+
+  const visibleEntries = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredEntries.slice(start, start + pageSize);
+  }, [filteredEntries, currentPage, pageSize]);
 
   return (
     <div>
@@ -97,7 +113,7 @@ export default function ActivityLogPage() {
             </div>
 
             <ul className="space-y-3 mt-1">
-              {filteredEntries.map((entry) => (
+              {visibleEntries.map((entry) => (
                 <li
                   key={entry.id}
                   className="grid grid-cols-1 sm:grid-cols-[1fr_120px_140px] gap-2 sm:gap-4 items-center bg-surface-subtle rounded-2xl px-5 py-4"
@@ -117,10 +133,23 @@ export default function ActivityLogPage() {
             </ul>
           </div>
 
-          <p className="text-small text-secondary mt-8 pt-4">
-            Actions in this prototype are illustrative. No external accounts or businesses are
-            changed.
-          </p>
+          <div className="mt-8 pt-4 border-t border-border-subtle space-y-4">
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredEntries.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              pageSizeOptions={[5, 10, 25]}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setCurrentPage(1);
+              }}
+            />
+            <p className="text-small text-secondary">
+              Actions in this prototype are illustrative. No external accounts or businesses are
+              changed.
+            </p>
+          </div>
         </Card>
       )}
 
