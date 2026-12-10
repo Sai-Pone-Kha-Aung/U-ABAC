@@ -975,3 +975,360 @@ export const INITIAL_ACTIVITY_LOG: ActivityLogEntry[] = [
     type: 'settings',
   },
 ];
+
+
+export type ScrapeSource = 'google_maps' | 'facebook' | 'instagram' | 'tiktok';
+export type ScrapedShopStatus = 'Pending review' | 'Approved' | 'Merged' | 'Rejected';
+export type CronScheduleMode =
+  | 'hourly'
+  | 'every_6h'
+  | 'every_12h'
+  | 'daily'
+  | 'weekly'
+  | 'custom';
+
+export interface DuplicateMatch {
+  targetShopId: string;
+  targetShopName: string;
+  confidence: number;
+  reasons: string[];
+}
+
+export interface ScrapedShopCandidate {
+  id: string;
+  source: ScrapeSource;
+  sourceUrl: string;
+  sourceHandle?: string;
+  scrapedAt: string;
+  scrapedTimestamp: number;
+  confidenceScore: number;
+  status: ScrapedShopStatus;
+  name: string;
+  category: ShopCategory;
+  suggestedTier: RankTier;
+  ownerName: string;
+  locationLabel: string;
+  lat: number;
+  lng: number;
+  hours: string;
+  phone: string;
+  priceRange: string;
+  distanceLabel: string;
+  description: string;
+  amenities: string[];
+  coverUrl: string;
+  rawSnippet: string;
+  duplicateMatch?: DuplicateMatch;
+}
+
+export interface ScraperJobConfig {
+  source: ScrapeSource;
+  label: string;
+  enabled: boolean;
+  scheduleMode: CronScheduleMode;
+  cronExpression: string;
+  runTime: string; // HH:mm for daily/weekly
+  dayOfWeek: string; // '1' (Mon) .. '0' (Sun) for weekly
+  radiusKm?: number;
+  keywords?: string;
+  lastRunAt: string;
+  nextRunAt: string;
+  lastFoundCount: number;
+  lastDuplicateCount: number;
+}
+
+export const INITIAL_SCRAPER_JOBS: ScraperJobConfig[] = [
+  {
+    source: 'google_maps',
+    label: 'Google Maps',
+    enabled: true,
+    scheduleMode: 'daily',
+    cronExpression: '0 2 * * *',
+    runTime: '02:00',
+    dayOfWeek: '1',
+    radiusKm: 3,
+    lastRunAt: 'Today · 02:00 ICT',
+    nextRunAt: 'Tomorrow · 02:00 ICT',
+    lastFoundCount: 14,
+    lastDuplicateCount: 9,
+  },
+  {
+    source: 'facebook',
+    label: 'Facebook',
+    enabled: true,
+    scheduleMode: 'every_6h',
+    cronExpression: '0 */6 * * *',
+    runTime: '06:00',
+    dayOfWeek: '1',
+    keywords: '#ABAC, #BangBo, #SoiABAC, ABAC Suvarnabhumi',
+    lastRunAt: 'Today · 12:00 ICT',
+    nextRunAt: 'Today · 18:00 ICT',
+    lastFoundCount: 6,
+    lastDuplicateCount: 2,
+  },
+  {
+    source: 'instagram',
+    label: 'Instagram',
+    enabled: true,
+    scheduleMode: 'every_6h',
+    cronExpression: '15 */6 * * *',
+    runTime: '06:15',
+    dayOfWeek: '1',
+    keywords: '#abaccafe, #abacfood, #bangbo, #abacsuvarnabhumi',
+    lastRunAt: 'Today · 12:15 ICT',
+    nextRunAt: 'Today · 18:15 ICT',
+    lastFoundCount: 9,
+    lastDuplicateCount: 4,
+  },
+  {
+    source: 'tiktok',
+    label: 'TikTok',
+    enabled: true,
+    scheduleMode: 'every_12h',
+    cronExpression: '30 */12 * * *',
+    runTime: '08:30',
+    dayOfWeek: '1',
+    keywords: '#รีวิวเอแบค, #ของกินเอแบค, #abac, #bangbo',
+    lastRunAt: 'Today · 08:30 ICT',
+    nextRunAt: 'Today · 20:30 ICT',
+    lastFoundCount: 7,
+    lastDuplicateCount: 3,
+  },
+];
+
+export const INITIAL_SCRAPED_SHOPS: ScrapedShopCandidate[] = [
+  {
+    id: 'SC-401',
+    source: 'instagram',
+    sourceUrl: 'https://instagram.com/courtyardcafe.abac',
+    sourceHandle: '@courtyardcafe.abac',
+    scrapedAt: '10 Dec · 12:16',
+    scrapedTimestamp: 1796879760000,
+    confidenceScore: 94,
+    status: 'Pending review',
+    name: 'The Courtyard Cafe ABAC ☕️✨',
+    category: 'Cafe',
+    suggestedTier: 'Platinum',
+    ownerName: 'Narin P.',
+    locationLabel: 'Bang Bo · Campus Lakefront Road',
+    lat: 13.6141,
+    lng: 100.8359,
+    hours: 'Daily · 07:00–21:00 (Extended exam hours)',
+    phone: '02 000 0198',
+    priceRange: '฿85–190',
+    distanceLabel: '640 m',
+    description:
+      'Specialty espresso, seasonal matcha lattes, and freshly baked croissants. Now open until 21:00 during finals week!',
+    amenities: ['Wi-Fi', 'A/C', 'Power outlets', 'Parking', 'Oat milk'],
+    coverUrl: '/images/bean-bloom-cover.png',
+    rawSnippet:
+      'Bio: "The Courtyard Cafe ABAC ☕️✨ Open daily 7AM-9PM for finals! Near Assumption Univ Lakefront. Tel: 02-000-0198 #abaccafe"',
+    duplicateMatch: {
+      targetShopId: 'PL-1001',
+      targetShopName: 'The Courtyard Café',
+      confidence: 95,
+      reasons: ['Name 94% similar', '28 m apart', 'Matching phone number'],
+    },
+  },
+  {
+    id: 'SC-402',
+    source: 'google_maps',
+    sourceUrl: 'https://maps.google.com/?q=13.6129,100.8341',
+    sourceHandle: 'Google Places · ChIJ_ABAC_9921',
+    scrapedAt: '10 Dec · 02:04',
+    scrapedTimestamp: 1796843040000,
+    confidenceScore: 96,
+    status: 'Pending review',
+    name: 'Khao Soi House Bang Bo',
+    category: 'Restaurant',
+    suggestedTier: 'Gold',
+    ownerName: 'Unclaimed (Google Maps)',
+    locationLabel: 'Soi ABAC · Gate 2 Strip',
+    lat: 13.6129,
+    lng: 100.8341,
+    hours: 'Tue–Sun · 10:00–20:00',
+    phone: '02 000 0612',
+    priceRange: '฿70–140',
+    distanceLabel: '420 m',
+    description:
+      'Northern Thai khao soi, nam ngiao noodles, and herbal iced tea located 5 minutes from ABAC Gate 2.',
+    amenities: ['A/C', 'Dine-in', 'Takeaway', 'QR Payment'],
+    coverUrl: '/images/reported-post-photo.png',
+    rawSnippet:
+      'Google Places listing: 4.8★ (64 reviews) · Thai restaurant · Bang Sao Thong, Samut Prakan · Open Tue-Sun 10:00-20:00',
+  },
+  {
+    id: 'SC-403',
+    source: 'tiktok',
+    sourceUrl: 'https://tiktok.com/@abacfoodie/video/7441029384',
+    sourceHandle: '@abacfoodie',
+    scrapedAt: '10 Dec · 08:34',
+    scrapedTimestamp: 1796866440000,
+    confidenceScore: 86,
+    status: 'Pending review',
+    name: 'Soi Kitchen Bang Bo (กะเพราเด็ดเอแบค)',
+    category: 'Restaurant',
+    suggestedTier: 'Gold',
+    ownerName: 'Suda K.',
+    locationLabel: 'Soi ABAC · North Alley',
+    lat: 13.6113,
+    lng: 100.8398,
+    hours: 'Daily · 10:30–21:30',
+    phone: '02 000 0244',
+    priceRange: '฿65–130',
+    distanceLabel: '400 m',
+    description:
+      'Viral crispy pork & basil chicken rice bowls right off Soi ABAC. Free Thai tea refill on weekdays!',
+    amenities: ['A/C', 'Dine-in', 'Takeaway', 'QR Payment', 'Student promo'],
+    coverUrl: '/images/reported-post-photo.png',
+    rawSnippet:
+      'TikTok caption: "Hidden gem near ABAC!! Soi Kitchen Bang Bo opens 10:30AM-9:30PM now 🔥 #ของกินเอแบค #รีวิวเอแบค"',
+    duplicateMatch: {
+      targetShopId: 'PL-1002',
+      targetShopName: 'Soi Kitchen',
+      confidence: 89,
+      reasons: ['Name 84% similar', '24 m apart', 'Matching phone number'],
+    },
+  },
+  {
+    id: 'SC-404',
+    source: 'facebook',
+    sourceUrl: 'https://facebook.com/parklivingabac',
+    sourceHandle: 'fb.com/parklivingabac',
+    scrapedAt: '10 Dec · 12:03',
+    scrapedTimestamp: 1796878980000,
+    confidenceScore: 91,
+    status: 'Pending review',
+    name: 'Park Living Condo ABAC',
+    category: 'Apartment',
+    suggestedTier: 'Gold',
+    ownerName: 'Pravit M.',
+    locationLabel: 'Bang Sao Thong · East Residence',
+    lat: 13.6155,
+    lng: 100.8407,
+    hours: 'Office · 08:30–19:00',
+    phone: '02 000 0311',
+    priceRange: '฿6,800–9,500/mo',
+    distanceLabel: '850 m',
+    description:
+      'Furnished student condos with shuttle van every 20 mins to ABAC Suvarnabhumi, high-speed fiber, and 24/7 security.',
+    amenities: ['Keycard access', 'Shuttle', 'Gym', 'Parking', 'Laundry'],
+    coverUrl: '/images/bean-bloom-cover.png',
+    rawSnippet:
+      'Facebook Page About: "Park Living Condo ABAC — New semester rooms open! 6,800-9,500 THB/mo. Office 8:30-19:00. Call 02-000-0311"',
+    duplicateMatch: {
+      targetShopId: 'PL-1003',
+      targetShopName: 'The Park Living',
+      confidence: 92,
+      reasons: ['Name 88% similar', '25 m apart', 'Matching phone number'],
+    },
+  },
+  {
+    id: 'SC-405',
+    source: 'instagram',
+    sourceUrl: 'https://instagram.com/matchaclub.bangbo',
+    sourceHandle: '@matchaclub.bangbo',
+    scrapedAt: '10 Dec · 12:18',
+    scrapedTimestamp: 1796879880000,
+    confidenceScore: 88,
+    status: 'Pending review',
+    name: 'Uji Matcha Club Bang Bo',
+    category: 'Cafe',
+    suggestedTier: 'Silver',
+    ownerName: 'Mint P.',
+    locationLabel: 'Bang Bo · Lakefront Walk',
+    lat: 13.6143,
+    lng: 100.8412,
+    hours: 'Wed–Mon · 09:00–18:30',
+    phone: '02 000 0745',
+    priceRange: '฿95–180',
+    distanceLabel: '720 m',
+    description:
+      'Ceremonial Uji matcha bar, hojicha lattes, and Japanese cheesecake with calm minimalist study seating.',
+    amenities: ['Wi-Fi', 'A/C', 'Takeaway', 'Oat milk'],
+    coverUrl: '/images/bean-bloom-cover.png',
+    rawSnippet:
+      'IG Bio: "Uji Matcha Club 🍵 Ceremonial matcha near ABAC Suvarnabhumi · Wed-Mon 9:00-18:30 · DM for pre-order #abaccafe"',
+  },
+  {
+    id: 'SC-406',
+    source: 'google_maps',
+    sourceUrl: 'https://maps.google.com/?q=13.6108,100.8348',
+    sourceHandle: 'Google Places · ChIJ_ABAC_4410',
+    scrapedAt: '10 Dec · 02:09',
+    scrapedTimestamp: 1796843340000,
+    confidenceScore: 93,
+    status: 'Pending review',
+    name: 'QuickWash 24H Laundromat ABAC',
+    category: 'Service',
+    suggestedTier: 'Bronze',
+    ownerName: 'Unclaimed (Google Maps)',
+    locationLabel: 'Soi ABAC · West Dorm Row',
+    lat: 13.6108,
+    lng: 100.8348,
+    hours: 'Open 24 hours',
+    phone: '02 000 0891',
+    priceRange: '฿40–80',
+    distanceLabel: '380 m',
+    description:
+      'Self-service coin & QR-pay washer/dryer lounge with free Wi-Fi and folding tables near student dorms.',
+    amenities: ['Open 24h', 'QR Payment', 'Wi-Fi', 'Parking'],
+    coverUrl: '/images/bean-bloom-cover.png',
+    rawSnippet:
+      'Google Places listing: 4.5★ (31 reviews) · Laundromat · Open 24 hours · Soi ABAC West Dorm Row',
+  },
+  {
+    id: 'SC-407',
+    source: 'tiktok',
+    sourceUrl: 'https://tiktok.com/@nightowlabac/video/7441882910',
+    sourceHandle: '@nightowlabac',
+    scrapedAt: '10 Dec · 08:39',
+    scrapedTimestamp: 1796866740000,
+    confidenceScore: 81,
+    status: 'Pending review',
+    name: '24/7 Study Loft Bang Bo',
+    category: 'Study Space',
+    suggestedTier: 'Silver',
+    ownerName: 'Korn V.',
+    locationLabel: 'Bang Bo · Plaza Level 2',
+    lat: 13.6119,
+    lng: 100.8335,
+    hours: 'Open 24 hours',
+    phone: '02 000 0912',
+    priceRange: '฿60/hr · ฿180/day',
+    distanceLabel: '490 m',
+    description:
+      'Quiet 24-hour study loft with private meeting pods, high-speed Wi-Fi, free drip coffee, and whiteboard rooms.',
+    amenities: ['Open 24h', 'Wi-Fi', 'Power outlets', 'Meeting rooms', 'A/C'],
+    coverUrl: '/images/bean-bloom-cover.png',
+    rawSnippet:
+      'TikTok caption: "Finals week lifesaver!! 24/7 Study Loft near ABAC only 180 baht all day with free coffee 💻 #abac #studywithme"',
+  },
+  {
+    id: 'SC-408',
+    source: 'facebook',
+    sourceUrl: 'https://facebook.com/abacnightshabu',
+    sourceHandle: 'fb.com/abacnightshabu',
+    scrapedAt: '10 Dec · 12:07',
+    scrapedTimestamp: 1796879220000,
+    confidenceScore: 79,
+    status: 'Pending review',
+    name: 'Soi ABAC Late-Night Shabu',
+    category: 'Restaurant',
+    suggestedTier: 'Bronze',
+    ownerName: 'Prae S.',
+    locationLabel: 'Bang Bo · Main Gate Plaza',
+    lat: 13.6089,
+    lng: 100.8371,
+    hours: 'Daily · 16:00–00:00',
+    phone: '02 000 0773',
+    priceRange: '฿219–299',
+    distanceLabel: '560 m',
+    description:
+      'All-you-can-eat shabu and mala hotpot popular with student groups after evening classes.',
+    amenities: ['A/C', 'Group tables', 'Parking', 'QR Payment'],
+    coverUrl: '/images/reported-post-photo.png',
+    rawSnippet:
+      'Facebook Page: "Soi ABAC Late-Night Shabu 🍲 Buffet 219 THB net! Open 4PM-Midnight daily near Main Gate #ABAC #BangBo"',
+  },
+];

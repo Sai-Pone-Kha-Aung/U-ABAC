@@ -4,6 +4,8 @@ import {
   INITIAL_CATEGORIES,
   INITIAL_PLACES,
   INITIAL_REPORTS,
+  INITIAL_SCRAPED_SHOPS,
+  INITIAL_SCRAPER_JOBS,
   INITIAL_SETTINGS,
   INITIAL_SHOPS,
   INITIAL_USERS,
@@ -13,6 +15,9 @@ import {
   type AdminUser,
   type RankTier,
   type ReportedPost,
+  type ScrapeSource,
+  type ScrapedShopCandidate,
+  type ScraperJobConfig,
   type ShopApplication,
   type ShopCategory,
   type ShopCategoryItem,
@@ -44,6 +49,8 @@ interface AdminContextValue {
   reports: ReportedPost[];
   shops: ShopApplication[];
   managedShops: AdminPlace[];
+  scrapedShops: ScrapedShopCandidate[];
+  scraperJobs: ScraperJobConfig[];
   places: AdminPlace[];
   categories: ShopCategoryItem[];
   users: AdminUser[];
@@ -51,6 +58,7 @@ interface AdminContextValue {
   activityLog: ActivityLogEntry[];
   pendingReportsCount: number;
   pendingShopsCount: number;
+  pendingScrapedCount: number;
   activeUsersCount: number;
   removeReport: (reportId: string, reason: string) => void;
   keepReport: (reportId: string, note: string) => void;
@@ -65,6 +73,20 @@ interface AdminContextValue {
   categorizeShop: (shopId: string, category: ShopCategory) => void;
   addCategory: (name: string, description: string) => boolean;
   updatePlaceTier: (placeId: string, tier: RankTier) => void;
+  updateScraperJob: (source: ScrapeSource, patch: Partial<ScraperJobConfig>) => void;
+  runScraperJobNow: (source: ScrapeSource) => void;
+  updateScrapedShop: (id: string, patch: Partial<ScrapedShopCandidate>) => void;
+  approveScrapedShop: (
+    id: string,
+    edited?: Partial<ScrapedShopCandidate>,
+  ) => AdminPlace | null;
+  mergeScrapedShop: (
+    id: string,
+    targetShopId: string,
+    mergedFields: Partial<AdminPlace>,
+    note: string,
+  ) => void;
+  rejectScrapedShop: (id: string, reason: string) => void;
   restrictUser: (userId: string, reason: string) => void;
   suspendUser: (userId: string, reason: string, duration: string) => void;
   reactivateUser: (userId: string) => void;
@@ -87,6 +109,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<ReportedPost[]>(INITIAL_REPORTS);
   const [shops, setShops] = useState<ShopApplication[]>(INITIAL_SHOPS);
   const [managedShops, setManagedShops] = useState<AdminPlace[]>(INITIAL_PLACES);
+  const [scrapedShops, setScrapedShops] =
+    useState<ScrapedShopCandidate[]>(INITIAL_SCRAPED_SHOPS);
+  const [scraperJobs, setScraperJobs] =
+    useState<ScraperJobConfig[]>(INITIAL_SCRAPER_JOBS);
   const [categories, setCategories] = useState<ShopCategoryItem[]>(INITIAL_CATEGORIES);
   const [users, setUsers] = useState<AdminUser[]>(INITIAL_USERS);
   const [settings, setSettings] = useState<WorkspaceSettings>(INITIAL_SETTINGS);
@@ -463,6 +489,138 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setToastMessage(`${user.name} is now assigned the ${nextRole} role.`);
   };
 
+  const updateScraperJob = (
+    source: ScrapeSource,
+    patch: Partial<ScraperJobConfig>,
+  ) => {
+    const existing = scraperJobs.find((j) => j.source === source);
+    if (!existing) return;
+    const nextEnabled = patch.enabled ?? existing.enabled;
+    const nextCron = patch.cronExpression ?? existing.cronExpression;
+    setScraperJobs((prev) =>
+      prev.map((j) => (j.source === source ? { ...j, ...patch } : j)),
+    );
+    appendLog(
+      'Updated scraper cron schedule',
+      `${existing.label} · ${nextEnabled ? `Active (${nextCron})` : 'Paused'}`,
+      'settings',
+    );
+    setToastMessage(`${existing.label} scraper schedule updated.`);
+  };
+
+  const runScraperJobNow = (source: ScrapeSource) => {
+    const existing = scraperJobs.find((j) => j.source === source);
+    if (!existing) return;
+    const timeLabel = formatBangkokTimestamp();
+    setScraperJobs((prev) =>
+      prev.map((j) =>
+        j.source === source ? { ...j, lastRunAt: `${timeLabel} ICT` } : j,
+      ),
+    );
+    appendLog(
+      'Triggered manual scraper run',
+      `${existing.label} · ${existing.cronExpression}`,
+      'shop',
+    );
+    setToastMessage(`${existing.label} scrape job triggered — queue synced.`);
+  };
+
+  const updateScrapedShop = (
+    id: string,
+    patch: Partial<ScrapedShopCandidate>,
+  ) => {
+    const existing = scrapedShops.find((s) => s.id === id);
+    if (!existing) return;
+    setScrapedShops((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    );
+    setToastMessage(`Saved edits to scraped candidate ${patch.name ?? existing.name}.`);
+  };
+
+  const approveScrapedShop = (
+    id: string,
+    edited?: Partial<ScrapedShopCandidate>,
+  ): AdminPlace | null => {
+    const existing = scrapedShops.find((s) => s.id === id);
+    if (!existing) return null;
+    const finalData = { ...existing, ...edited };
+
+    const created: AdminPlace = {
+      id: `PL-${1001 + managedShops.length}`,
+      name: finalData.name.trim(),
+      category: finalData.category,
+      tier: finalData.suggestedTier,
+      status: 'Active',
+      rating: 4.7,
+      reviewsCount: 0,
+      distanceLabel: finalData.distanceLabel,
+      priceRange: finalData.priceRange,
+      locationLabel: finalData.locationLabel,
+      lat: finalData.lat,
+      lng: finalData.lng,
+      ownerName: finalData.ownerName,
+      hours: finalData.hours,
+      phone: finalData.phone,
+      description: finalData.description,
+      amenities: finalData.amenities,
+      coverUrl: finalData.coverUrl,
+    };
+
+    setManagedShops((prev) => [created, ...prev]);
+    setScrapedShops((prev) =>
+      prev.map((s) =>
+        s.id === id ? { ...finalData, status: 'Approved' } : s,
+      ),
+    );
+    appendLog(
+      'Approved scraped shop',
+      `${created.name} (${finalData.source.replace('_', ' ')}) → ${created.id}`,
+      'shop',
+    );
+    setToastMessage(`${created.name} approved and published to Shops & Places map.`);
+    return created;
+  };
+
+  const mergeScrapedShop = (
+    id: string,
+    targetShopId: string,
+    mergedFields: Partial<AdminPlace>,
+    note: string,
+  ) => {
+    const scraped = scrapedShops.find((s) => s.id === id);
+    const target = managedShops.find((m) => m.id === targetShopId);
+    if (!scraped || !target) return;
+
+    setManagedShops((prev) =>
+      prev.map((m) => (m.id === targetShopId ? { ...m, ...mergedFields } : m)),
+    );
+    setScrapedShops((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, status: 'Merged' } : s)),
+    );
+    appendLog(
+      'Merged duplicate scraped shop',
+      `${scraped.name} (${scraped.id}) → ${mergedFields.name ?? target.name} (${target.id})${note ? ` · ${note}` : ''}`,
+      'shop',
+    );
+    setToastMessage(
+      `Merged ${scraped.id} into ${mergedFields.name ?? target.name}.`,
+    );
+  };
+
+  const rejectScrapedShop = (id: string, reason: string) => {
+    const scraped = scrapedShops.find((s) => s.id === id);
+    if (!scraped) return;
+    setScrapedShops((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, status: 'Rejected' } : s)),
+    );
+    appendLog(
+      'Rejected scraped shop',
+      `${scraped.name} · ${scraped.id} · ${reason}`,
+      'shop',
+    );
+    setToastMessage(`Scraped candidate ${scraped.id} dismissed.`);
+  };
+
   const saveSettings = (nextSettings: WorkspaceSettings) => {
     setSettings(nextSettings);
     appendLog(
@@ -478,6 +636,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       (r) => r.status === 'Needs review' || r.status === 'Escalated',
     ).length;
     const pendingShopsCount = shops.filter((s) => s.status === 'Pending review').length;
+    const pendingScrapedCount = scrapedShops.filter(
+      (s) => s.status === 'Pending review',
+    ).length;
     const inactiveDelta =
       users.filter((u) => u.status !== 'Active').length -
       INITIAL_USERS.filter((u) => u.status !== 'Active').length;
@@ -510,6 +671,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       reports,
       shops,
       managedShops,
+      scrapedShops,
+      scraperJobs,
       places: [...managedShops, ...pendingApplicationPlaces],
       categories,
       users,
@@ -517,6 +680,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       activityLog,
       pendingReportsCount,
       pendingShopsCount,
+      pendingScrapedCount,
       activeUsersCount: 2418 - inactiveDelta,
       removeReport,
       keepReport,
@@ -531,6 +695,12 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       categorizeShop,
       addCategory,
       updatePlaceTier,
+      updateScraperJob,
+      runScraperJobNow,
+      updateScrapedShop,
+      approveScrapedShop,
+      mergeScrapedShop,
+      rejectScrapedShop,
       restrictUser,
       suspendUser,
       reactivateUser,
@@ -539,7 +709,17 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       saveSettings,
       showToast: setToastMessage,
     };
-  }, [reports, shops, managedShops, categories, users, settings, activityLog]);
+  }, [
+    reports,
+    shops,
+    managedShops,
+    scrapedShops,
+    scraperJobs,
+    categories,
+    users,
+    settings,
+    activityLog,
+  ]);
 
   return (
     <AdminContext.Provider value={value}>
