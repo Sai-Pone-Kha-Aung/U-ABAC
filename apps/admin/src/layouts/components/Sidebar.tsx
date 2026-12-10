@@ -25,13 +25,14 @@ const getNavLinkClassName = ({ isActive }: { isActive: boolean }) =>
   );
 
 export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
-  const { pendingReportsCount, pendingShopsCount } = useAdmin();
+  const { pendingReportsCount, pendingShopsCount, pendingScrapedCount } = useAdmin();
 
   const primaryNavItems: NavItem[] = [
     { label: 'Overview', path: '/', end: true },
     { label: 'Moderation', path: '/moderation', count: pendingReportsCount },
     { label: 'Shops', path: '/shops' },
     { label: 'Shop approvals', path: '/shop-approvals', count: pendingShopsCount },
+    { label: 'Scraped queue', path: '/scraped-shops', count: pendingScrapedCount },
     { label: 'Places map', path: '/places-map' },
     { label: 'Users', path: '/users' },
     { label: 'Settings', path: '/settings' },

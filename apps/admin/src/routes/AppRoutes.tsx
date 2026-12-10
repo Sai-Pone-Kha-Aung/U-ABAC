@@ -7,6 +7,8 @@ import ShopApprovalsPage from '../pages/shops/ShopApprovalsPage';
 import ShopApplicationPage from '../pages/shops/ShopApplicationPage';
 import ShopsManagementPage from '../pages/shops/ShopsManagementPage';
 import ShopFormPage from '../pages/shops/ShopFormPage';
+import ScrapedShopsQueuePage from '../pages/scraped/ScrapedShopsQueuePage';
+import ScrapedShopReviewPage from '../pages/scraped/ScrapedShopReviewPage';
 import PlacesMapPage from '../pages/map/PlacesMapPage';
 import UsersListPage from '../pages/users/UsersListPage';
 import UserDetailPage from '../pages/users/UserDetailPage';
@@ -26,6 +28,8 @@ export default function AppRoutes() {
         <Route path="shops/:shopId/edit" element={<ShopFormPage />} />
         <Route path="shop-approvals" element={<ShopApprovalsPage />} />
         <Route path="shop-approvals/:shopId" element={<ShopApplicationPage />} />
+        <Route path="scraped-shops" element={<ScrapedShopsQueuePage />} />
+        <Route path="scraped-shops/:scrapedId" element={<ScrapedShopReviewPage />} />
         <Route path="places-map" element={<PlacesMapPage />} />
         <Route path="shop" element={<Navigate to="/shops" replace />} />
         <Route path="users" element={<UsersListPage />} />
