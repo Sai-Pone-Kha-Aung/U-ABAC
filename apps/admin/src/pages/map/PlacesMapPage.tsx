@@ -18,17 +18,11 @@ import {
 import type { RankTier } from '../../data/mockAdminData';
 import { useAdmin } from '../../store/AdminContext';
 
-const CATEGORY_OPTIONS = [
-  { value: 'all', label: 'All categories' },
-  { value: 'Cafe', label: 'Cafe' },
-  { value: 'Restaurant', label: 'Restaurant' },
-  { value: 'Apartment', label: 'Apartment' },
-];
-
 const STATUS_OPTIONS = [
-  { value: 'all', label: 'All statuses' },
-  { value: 'Published', label: 'Published' },
+  { value: 'all', label: 'All active & pending' },
+  { value: 'Active', label: 'Active' },
   { value: 'Pending review', label: 'Pending review' },
+  { value: 'Inactive', label: 'Inactive' },
 ];
 
 const TIER_SELECT_OPTIONS: Array<{ value: RankTier; label: string }> = RANK_TIER_ORDER.map(
@@ -36,13 +30,21 @@ const TIER_SELECT_OPTIONS: Array<{ value: RankTier; label: string }> = RANK_TIER
 );
 
 export default function PlacesMapPage() {
-  const { places, updatePlaceTier } = useAdmin();
+  const { places, categories, updatePlaceTier } = useAdmin();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [status, setStatus] = useState('all');
   const [tierFilter, setTierFilter] = useState<'all' | RankTier>('all');
   const [selectedId, setSelectedId] = useState<string | null>(places[0]?.id ?? null);
   const [draftTier, setDraftTier] = useState<RankTier>(places[0]?.tier ?? 'Platinum');
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: 'all', label: 'All categories' },
+      ...categories.map((c) => ({ value: c.name, label: c.name })),
+    ],
+    [categories],
+  );
 
   const tierCounts = useMemo(() => {
     const counts: Record<RankTier, number> = {
@@ -62,7 +64,11 @@ export default function PlacesMapPage() {
     return places.filter((p) => {
       if (tierFilter !== 'all' && p.tier !== tierFilter) return false;
       if (category !== 'all' && p.category !== category) return false;
-      if (status !== 'all' && p.status !== status) return false;
+      if (status === 'all') {
+        if (p.status === 'Inactive') return false;
+      } else if (p.status !== status) {
+        return false;
+      }
       if (
         q &&
         !`${p.name} ${p.locationLabel} ${p.ownerName} ${p.category} ${p.tier}`
@@ -95,7 +101,9 @@ export default function PlacesMapPage() {
         tier: p.tier,
         lat: p.lat,
         lng: p.lng,
-        status: p.status,
+        status: (p.status === 'Pending review' ? 'Pending review' : 'Published') as
+          | 'Published'
+          | 'Pending review',
         subtitle: p.locationLabel,
       })),
     [filteredPlaces],
@@ -161,7 +169,7 @@ export default function PlacesMapPage() {
           label="Category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          options={CATEGORY_OPTIONS}
+          options={categoryOptions}
         />
         <SelectInput
           label="Listing status"
@@ -213,7 +221,13 @@ export default function PlacesMapPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <TierBadge tier={selectedPlace.tier} />
                   <Badge
-                    tone={selectedPlace.status === 'Published' ? 'positive' : 'warning'}
+                    tone={
+                      selectedPlace.status === 'Active'
+                        ? 'positive'
+                        : selectedPlace.status === 'Inactive'
+                          ? 'neutral'
+                          : 'warning'
+                    }
                   >
                     {selectedPlace.status}
                   </Badge>
@@ -265,7 +279,7 @@ export default function PlacesMapPage() {
                     Save ranking tier
                   </Button>
 
-                  {selectedPlace.applicationId && (
+                  {selectedPlace.applicationId ? (
                     <Button
                       to={`/shop-approvals/${selectedPlace.applicationId}`}
                       variant="secondary"
@@ -274,6 +288,16 @@ export default function PlacesMapPage() {
                       rightIcon={<ArrowRight size={15} aria-hidden="true" />}
                     >
                       Review shop application
+                    </Button>
+                  ) : (
+                    <Button
+                      to={`/shops/${selectedPlace.id}/edit`}
+                      variant="secondary"
+                      size="md"
+                      fullWidth
+                      rightIcon={<ArrowRight size={15} aria-hidden="true" />}
+                    >
+                      Edit shop details
                     </Button>
                   )}
                 </div>

@@ -30,6 +30,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
   const primaryNavItems: NavItem[] = [
     { label: 'Overview', path: '/', end: true },
     { label: 'Moderation', path: '/moderation', count: pendingReportsCount },
+    { label: 'Shops', path: '/shops' },
     { label: 'Shop approvals', path: '/shop-approvals', count: pendingShopsCount },
     { label: 'Places map', path: '/places-map' },
     { label: 'Users', path: '/users' },

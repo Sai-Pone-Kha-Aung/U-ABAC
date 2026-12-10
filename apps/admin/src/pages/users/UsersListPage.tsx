@@ -18,11 +18,14 @@ const ROLE_OPTIONS = [
   { value: 'all', label: 'All roles' },
   { value: 'User', label: 'User' },
   { value: 'Shop owner', label: 'Shop owner' },
+  { value: 'Moderator', label: 'Moderator' },
+  { value: 'Admin', label: 'Admin' },
 ];
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All statuses' },
   { value: 'Active', label: 'Active' },
+  { value: 'Suspended', label: 'Suspended' },
   { value: 'Restricted', label: 'Restricted' },
 ];
 
@@ -37,7 +40,7 @@ export default function UsersListPage() {
     return users.filter((u) => {
       if (role !== 'all' && u.role !== role) return false;
       if (status !== 'all' && u.status !== status) return false;
-      if (q && !`${u.name} ${u.email} ${u.id}`.toLowerCase().includes(q)) {
+      if (q && !`${u.name} ${u.email} ${u.id} ${u.role}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
@@ -61,14 +64,36 @@ export default function UsersListPage() {
       key: 'role',
       header: 'Role',
       className: 'text-small text-text whitespace-nowrap',
-      render: (row) => row.role,
+      render: (row) => (
+        <Badge
+          variant="text"
+          tone={
+            row.role === 'Admin' || row.role === 'Moderator' ? 'primary' : 'neutral'
+          }
+          className={
+            row.role === 'Admin' || row.role === 'Moderator'
+              ? 'font-semibold'
+              : 'text-text font-normal'
+          }
+        >
+          {row.role}
+        </Badge>
+      ),
     },
     {
       key: 'status',
       header: 'Status',
       className: 'whitespace-nowrap',
       render: (row) => (
-        <Badge tone={row.status === 'Active' ? 'primary' : 'warning'}>
+        <Badge
+          tone={
+            row.status === 'Active'
+              ? 'primary'
+              : row.status === 'Suspended'
+                ? 'danger'
+                : 'warning'
+          }
+        >
           {row.status}
         </Badge>
       ),
@@ -94,7 +119,7 @@ export default function UsersListPage() {
     <div>
       <PageHeader
         title="User management"
-        subtitle="Find users, review account activity, and manage access with care."
+        subtitle="Find users, review account activity, change roles, and suspend or restore access."
       />
 
       <FilterBar>

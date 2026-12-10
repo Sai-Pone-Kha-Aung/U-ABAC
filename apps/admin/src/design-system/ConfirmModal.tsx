@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from './Button';
 import { TextArea } from './FormControls';
 
@@ -11,6 +11,8 @@ export interface ConfirmModalProps {
   reasonPlaceholder?: string;
   cancelLabel?: string;
   confirmLabel: string;
+  confirmVariant?: 'primary' | 'danger';
+  extraContent?: ReactNode;
   footerNote?: string;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
@@ -18,10 +20,8 @@ export interface ConfirmModalProps {
 
 /**
  * Native HTML <dialog> Confirmation Modal
- * Implements Figma modals:
- * - Confirm remove post (7:122)
- * - Confirm approve shop (7:123)
- * - Confirm restrict user (7:124)
+ * Implements Figma modals (7:122, 7:123, 7:124) and supports optional
+ * extraContent (e.g., role summary or duration selector) & danger variant.
  */
 export function ConfirmModal({
   open,
@@ -32,6 +32,8 @@ export function ConfirmModal({
   reasonPlaceholder = 'Enter a clear reason...',
   cancelLabel = 'Cancel',
   confirmLabel,
+  confirmVariant = 'primary',
+  extraContent,
   footerNote = 'This action is recorded in the admin activity log.',
   onCancel,
   onConfirm,
@@ -80,7 +82,9 @@ export function ConfirmModal({
           {description}
         </p>
 
-        <div className="mt-7">
+        {extraContent && <div className="mt-5">{extraContent}</div>}
+
+        <div className="mt-6">
           <TextArea
             label={reasonLabel}
             value={reason}
@@ -96,7 +100,7 @@ export function ConfirmModal({
             {cancelLabel}
           </Button>
           <Button
-            variant="primary"
+            variant={confirmVariant}
             size="lg"
             fullWidth
             onClick={() => onConfirm(reason.trim() || defaultReason)}

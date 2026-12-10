@@ -228,7 +228,13 @@ export default function DashboardPage() {
                   <td className="py-4 px-4 whitespace-nowrap">
                     <Badge
                       variant="text"
-                      tone={user.status === 'Active' ? 'positive' : 'warning'}
+                      tone={
+                        user.status === 'Active'
+                          ? 'positive'
+                          : user.status === 'Suspended'
+                            ? 'danger'
+                            : 'warning'
+                      }
                     >
                       {user.status}
                     </Badge>
