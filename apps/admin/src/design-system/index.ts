@@ -28,6 +28,7 @@ export { Switch, SettingRow, type SwitchProps, type SettingRowProps } from './Sw
 export { DataTable, type DataTableColumn, type DataTableProps } from './DataTable';
 export { StateCard, type StateCardProps, type AdminStateKind } from './StateCard';
 export { ConfirmModal, type ConfirmModalProps } from './ConfirmModal';
+export { FormModal, type FormModalProps } from './FormModal';
 export { Toast, type ToastProps } from './Toast';
 export {
   TierBadge,

@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import {
   Badge,
   Button,
+  CalloutBanner,
   Card,
   ConfirmModal,
   PageHeader,
@@ -11,13 +13,34 @@ import {
   StateCard,
   TextArea,
 } from '../../design-system';
+import type { UserRole } from '../../data/mockAdminData';
 import { useAdmin } from '../../store/AdminContext';
+
+const ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
+  { value: 'User', label: 'User' },
+  { value: 'Shop owner', label: 'Shop owner' },
+  { value: 'Moderator', label: 'Moderator' },
+  { value: 'Admin', label: 'Admin' },
+];
+
+const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
+  User: 'Can explore places, save favorites, and share community experiences.',
+  'Shop owner': 'Can manage their verified shop page, hours, menu, and promotions.',
+  Moderator: 'Can review reported posts and handle community moderation queues.',
+  Admin: 'Full access to shops, user roles, workspace settings, and audit logs.',
+};
 
 const ACTION_REASONS = [
   { value: 'Account security review', label: 'Account security review' },
   { value: 'Repeated policy violations', label: 'Repeated policy violations' },
   { value: 'Spam or commercial abuse', label: 'Spam or commercial abuse' },
   { value: 'Temporary user request', label: 'Temporary user request' },
+];
+
+const DURATION_OPTIONS = [
+  { value: '7 days', label: '7 days' },
+  { value: '30 days', label: '30 days' },
+  { value: 'Indefinite', label: 'Indefinite (until reactivated)' },
 ];
 
 function getInitials(name: string): string {
@@ -31,14 +54,24 @@ function getInitials(name: string): string {
 
 export default function UserDetailPage() {
   const { userId } = useParams<{ userId: string }>();
-  const { users, restrictUser, restoreUser } = useAdmin();
+  const { users, suspendUser, reactivateUser, changeUserRole } = useAdmin();
 
   const user = users.find((u) => u.id === userId) ?? users[0];
+
+  const [selectedRole, setSelectedRole] = useState<UserRole>(user?.role ?? 'User');
   const [actionReason, setActionReason] = useState('Account security review');
+  const [duration, setDuration] = useState('7 days');
   const [internalNote, setInternalNote] = useState(
-    'Temporary restriction during a review of an account security concern.',
+    'Temporary suspension during a review of an account policy or security concern.',
   );
-  const [restrictModalOpen, setRestrictModalOpen] = useState(false);
+  const [suspendModalOpen, setSuspendModalOpen] = useState(false);
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setSelectedRole(user.role);
+    }
+  }, [user?.id, user?.role]);
 
   if (!user) {
     return (
@@ -52,10 +85,7 @@ export default function UserDetailPage() {
     );
   }
 
-  const handleConfirmRestrict = (reason: string) => {
-    restrictUser(user.id, reason);
-    setRestrictModalOpen(false);
-  };
+  const isRoleChanged = selectedRole !== user.role;
 
   return (
     <div>
@@ -65,6 +95,23 @@ export default function UserDetailPage() {
         backTo="/users"
         backLabel="Back to users"
       />
+
+      {user.status === 'Suspended' && (
+        <CalloutBanner
+          tone="warning"
+          className="mb-6"
+          title={`Account suspended${user.suspensionDuration ? ` · ${user.suspensionDuration}` : ''}`}
+          description={
+            user.suspensionReason ||
+            'This user cannot sign in or post until an admin reactivates the account.'
+          }
+          rightContent={
+            <Button variant="primary" size="sm" onClick={() => reactivateUser(user.id)}>
+              Reactivate now
+            </Button>
+          }
+        />
+      )}
 
       {/* Profile header card */}
       <Card padding="lg" className="mb-6">
@@ -86,9 +133,12 @@ export default function UserDetailPage() {
             )}
 
             <div className="min-w-0">
-              <h2 className="text-[1.5rem] font-bold text-text tracking-[-0.015em]">
-                {user.name}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-[1.5rem] font-bold text-text tracking-[-0.015em]">
+                  {user.name}
+                </h2>
+                <Badge tone="neutral">{user.role}</Badge>
+              </div>
               <p className="text-small sm:text-body text-secondary mt-1">
                 {user.email} · {user.role}
               </p>
@@ -100,15 +150,21 @@ export default function UserDetailPage() {
           </div>
 
           <Badge
-            tone={user.status === 'Active' ? 'primary' : 'warning'}
-            className="min-w-[132px] justify-start px-4 py-2"
+            tone={
+              user.status === 'Active'
+                ? 'primary'
+                : user.status === 'Suspended'
+                  ? 'danger'
+                  : 'warning'
+            }
+            className="min-w-[132px] justify-center px-4 py-2"
           >
             {user.status}
           </Badge>
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
         {/* Left column */}
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -120,8 +176,11 @@ export default function UserDetailPage() {
           <Card padding="lg">
             <h2 className="text-[1.125rem] font-bold text-text mb-4">Recent activity</h2>
             <ul className="divide-y divide-border-subtle">
-              {user.recentActivity.map((item) => (
-                <li key={`${item.title}-${item.subtitle}`} className="py-4 first:pt-1 last:pb-1">
+              {user.recentActivity.map((item, idx) => (
+                <li
+                  key={`${item.title}-${item.subtitle}-${idx}`}
+                  className="py-4 first:pt-1 last:pb-1"
+                >
                   <div className="text-small sm:text-body font-semibold text-text">
                     {item.title}
                   </div>
@@ -138,64 +197,143 @@ export default function UserDetailPage() {
           </div>
         </div>
 
-        {/* Right column */}
-        <Card padding="lg">
-          <h2 className="text-[1.125rem] font-bold text-text">Account access</h2>
-          <p className="text-small text-secondary mt-2 leading-relaxed">
-            Restrict only when necessary. Record a reason and notify the user of the decision.
-          </p>
+        {/* Right column: Role management + Suspend / Account access */}
+        <div className="space-y-6">
+          <Card padding="lg">
+            <h2 className="text-[1.125rem] font-bold text-text">Role & permissions</h2>
+            <p className="text-small text-secondary mt-1.5 leading-relaxed">
+              Assign the minimum role required for this person’s responsibilities.
+            </p>
 
-          <div className="space-y-4 mt-5">
-            <SelectInput
-              label="Action reason"
-              value={actionReason}
-              onChange={(e) => setActionReason(e.target.value)}
-              options={ACTION_REASONS}
-            />
+            <div className="mt-4 space-y-3">
+              <SelectInput
+                label="Account role"
+                value={selectedRole}
+                onChange={(e) => setSelectedRole(e.target.value as UserRole)}
+                options={ROLE_OPTIONS}
+              />
+              <p className="text-xs text-secondary leading-relaxed">
+                {ROLE_DESCRIPTIONS[selectedRole]}
+              </p>
+            </div>
 
-            <TextArea
-              label="Internal note"
-              value={internalNote}
-              onChange={(e) => setInternalNote(e.target.value)}
-              rows={3}
-              surface="canvas"
-            />
-          </div>
-
-          <div className="mt-6 space-y-3">
-            {user.status === 'Active' ? (
+            <div className="mt-5">
               <Button
-                variant="primary"
+                variant="secondary"
                 size="lg"
                 fullWidth
-                onClick={() => setRestrictModalOpen(true)}
+                disabled={!isRoleChanged}
+                onClick={() => setRoleModalOpen(true)}
               >
-                Restrict account
+                Change role
               </Button>
-            ) : (
-              <Button
-                variant="primary"
-                size="lg"
-                fullWidth
-                onClick={() => restoreUser(user.id)}
-              >
-                Restore account access
-              </Button>
-            )}
-          </div>
-        </Card>
+            </div>
+          </Card>
+
+          <Card padding="lg">
+            <h2 className="text-[1.125rem] font-bold text-text">Account access</h2>
+            <p className="text-small text-secondary mt-2 leading-relaxed">
+              Suspend only when necessary. Record a clear reason and notify the user of the
+              decision.
+            </p>
+
+            <div className="space-y-4 mt-5">
+              <SelectInput
+                label="Action reason"
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                options={ACTION_REASONS}
+              />
+
+              <SelectInput
+                label="Suspension duration"
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                options={DURATION_OPTIONS}
+              />
+
+              <TextArea
+                label="Internal note"
+                value={internalNote}
+                onChange={(e) => setInternalNote(e.target.value)}
+                rows={3}
+                surface="canvas"
+              />
+            </div>
+
+            <div className="mt-6 space-y-3">
+              {user.status === 'Active' ? (
+                <Button
+                  variant="danger"
+                  size="lg"
+                  fullWidth
+                  onClick={() => setSuspendModalOpen(true)}
+                >
+                  Suspend account
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    onClick={() => reactivateUser(user.id)}
+                  >
+                    Reactivate account
+                  </Button>
+                  {user.status === 'Restricted' && (
+                    <Button
+                      variant="danger"
+                      size="md"
+                      fullWidth
+                      onClick={() => setSuspendModalOpen(true)}
+                    >
+                      Escalate to suspension
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+          </Card>
+        </div>
       </div>
 
-      {/* Confirm restrict user modal (Figma 7:124) */}
+      {/* Confirm suspend user modal */}
       <ConfirmModal
-        open={restrictModalOpen}
-        title="Restrict this account?"
-        description={`${user.name} will not be able to post while the account security review is in progress.`}
-        reasonLabel="Reason for this action"
-        defaultReason={`${actionReason} · Temporary restriction`}
-        confirmLabel="Restrict account"
-        onCancel={() => setRestrictModalOpen(false)}
-        onConfirm={handleConfirmRestrict}
+        open={suspendModalOpen}
+        title={`Suspend ${user.name}?`}
+        description={`${user.name} will be unable to sign in, post experiences, or manage listings for ${duration.toLowerCase()}.`}
+        reasonLabel="Reason for suspension"
+        defaultReason={`${actionReason} · ${internalNote}`}
+        confirmLabel="Suspend account"
+        confirmVariant="danger"
+        onCancel={() => setSuspendModalOpen(false)}
+        onConfirm={(reason) => {
+          suspendUser(user.id, reason, duration);
+          setSuspendModalOpen(false);
+        }}
+      />
+
+      {/* Confirm change role modal */}
+      <ConfirmModal
+        open={roleModalOpen}
+        title={`Change role for ${user.name}?`}
+        description="Permissions update immediately on their next session and are recorded for auditability."
+        extraContent={
+          <div className="flex items-center justify-center gap-3 rounded-xl bg-canvas px-4 py-3 text-small font-semibold">
+            <Badge tone="neutral">{user.role}</Badge>
+            <ArrowRight size={16} className="text-secondary" aria-hidden="true" />
+            <Badge tone="primary">{selectedRole}</Badge>
+          </div>
+        }
+        reasonLabel="Reason for role change"
+        defaultReason={`Updated account role from ${user.role} to ${selectedRole}.`}
+        confirmLabel="Confirm role change"
+        onCancel={() => setRoleModalOpen(false)}
+        onConfirm={(reason) => {
+          changeUserRole(user.id, selectedRole, reason);
+          setRoleModalOpen(false);
+        }}
       />
     </div>
   );

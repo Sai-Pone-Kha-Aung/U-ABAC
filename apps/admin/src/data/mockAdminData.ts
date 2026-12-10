@@ -33,8 +33,14 @@ export interface ReportedPost {
 }
 
 export type ShopStatus = 'Pending review' | 'Approved' | 'Changes requested' | 'Rejected';
-export type ShopCategory = 'Cafe' | 'Apartment' | 'Restaurant';
+export type ShopCategory = string;
 export type RankTier = 'Platinum' | 'Gold' | 'Silver' | 'Bronze';
+
+export interface ShopCategoryItem {
+  id: string;
+  name: string;
+  description: string;
+}
 
 export interface VerificationDocument {
   name: string;
@@ -67,12 +73,14 @@ export interface ShopApplication {
   documents: VerificationDocument[];
 }
 
+export type ManagedShopStatus = 'Active' | 'Inactive' | 'Pending review';
+
 export interface AdminPlace {
   id: string;
   name: string;
   category: ShopCategory;
   tier: RankTier;
-  status: 'Published' | 'Pending review';
+  status: ManagedShopStatus;
   rating: number;
   reviewsCount: number;
   distanceLabel: string;
@@ -81,8 +89,13 @@ export interface AdminPlace {
   lat: number;
   lng: number;
   ownerName: string;
+  hours: string;
+  phone: string;
+  description: string;
+  amenities: string[];
   coverUrl: string;
   applicationId?: string;
+  deactivationReason?: string;
 }
 
 export const ABAC_CAMPUS_CENTER = {
@@ -90,8 +103,8 @@ export const ABAC_CAMPUS_CENTER = {
   lng: 100.8375,
 } as const;
 
-export type UserRole = 'User' | 'Shop owner';
-export type UserAccountStatus = 'Active' | 'Restricted';
+export type UserRole = 'User' | 'Shop owner' | 'Moderator' | 'Admin';
+export type UserAccountStatus = 'Active' | 'Suspended' | 'Restricted';
 
 export interface UserActivityItem {
   title: string;
@@ -112,6 +125,8 @@ export interface AdminUser {
   savedPlaces: number;
   previousViolations: number;
   recentActivity: UserActivityItem[];
+  suspensionReason?: string;
+  suspensionDuration?: string;
 }
 
 export type ActivityType = 'moderation' | 'shop' | 'user' | 'settings';
@@ -529,13 +544,22 @@ export const INITIAL_SHOPS: ShopApplication[] = [
   },
 ];
 
+export const INITIAL_CATEGORIES: ShopCategoryItem[] = [
+  { id: 'cat-cafe', name: 'Cafe', description: 'Coffee shops, bakeries, and tea bars near campus' },
+  { id: 'cat-restaurant', name: 'Restaurant', description: 'Local Thai eateries, lunch spots, and dining' },
+  { id: 'cat-apartment', name: 'Apartment', description: 'Student condos, dorms, and residences' },
+  { id: 'cat-study', name: 'Study Space', description: 'Co-working lounges and late-night study hubs' },
+  { id: 'cat-convenience', name: 'Convenience', description: 'Mini-marts, pharmacies, and daily essentials' },
+  { id: 'cat-service', name: 'Service', description: 'Laundry, print shops, and campus services' },
+];
+
 export const INITIAL_PLACES: AdminPlace[] = [
   {
     id: 'PL-1001',
     name: 'The Courtyard Café',
     category: 'Cafe',
     tier: 'Platinum',
-    status: 'Published',
+    status: 'Active',
     rating: 4.8,
     reviewsCount: 124,
     distanceLabel: '650 m',
@@ -544,6 +568,11 @@ export const INITIAL_PLACES: AdminPlace[] = [
     lat: 13.6139,
     lng: 100.8357,
     ownerName: 'Narin P.',
+    hours: 'Daily · 07:30–20:00',
+    phone: '02 000 0198',
+    description:
+      'Sunlit courtyard café serving specialty espresso, freshly baked croissants, and quiet indoor seating for study groups.',
+    amenities: ['Wi-Fi', 'A/C', 'Power outlets', 'Parking'],
     coverUrl: '/images/bean-bloom-cover.png',
   },
   {
@@ -551,7 +580,7 @@ export const INITIAL_PLACES: AdminPlace[] = [
     name: 'Soi Kitchen',
     category: 'Restaurant',
     tier: 'Gold',
-    status: 'Published',
+    status: 'Active',
     rating: 4.7,
     reviewsCount: 86,
     distanceLabel: '400 m',
@@ -560,6 +589,11 @@ export const INITIAL_PLACES: AdminPlace[] = [
     lat: 13.6112,
     lng: 100.8396,
     ownerName: 'Suda K.',
+    hours: 'Daily · 11:00–21:00',
+    phone: '02 000 0244',
+    description:
+      'Neighborhood Thai kitchen popular for basil chicken, crispy pork, and quick weekday lunches between classes.',
+    amenities: ['A/C', 'Dine-in', 'Takeaway', 'QR Payment'],
     coverUrl: '/images/reported-post-photo.png',
   },
   {
@@ -567,7 +601,7 @@ export const INITIAL_PLACES: AdminPlace[] = [
     name: 'The Park Living',
     category: 'Apartment',
     tier: 'Gold',
-    status: 'Published',
+    status: 'Active',
     rating: 4.5,
     reviewsCount: 52,
     distanceLabel: '850 m',
@@ -576,14 +610,19 @@ export const INITIAL_PLACES: AdminPlace[] = [
     lat: 13.6154,
     lng: 100.8405,
     ownerName: 'Pravit M.',
+    hours: 'Office · 09:00–18:00',
+    phone: '02 000 0311',
+    description:
+      'Modern student apartment complex featuring keycard access, fitness room, and dedicated campus van shuttle.',
+    amenities: ['Keycard access', 'Shuttle', 'Gym', 'Parking'],
     coverUrl: '/images/bean-bloom-cover.png',
   },
   {
     id: 'PL-1004',
     name: 'Soi ABAC Café',
-    category: 'Cafe',
+    category: 'Study Space',
     tier: 'Silver',
-    status: 'Published',
+    status: 'Active',
     rating: 4.6,
     reviewsCount: 68,
     distanceLabel: '300 m',
@@ -592,6 +631,11 @@ export const INITIAL_PLACES: AdminPlace[] = [
     lat: 13.6104,
     lng: 100.8363,
     ownerName: 'Pim L.',
+    hours: 'Daily · 08:00–22:00',
+    phone: '02 000 0275',
+    description:
+      'Two-story study café with long shared tables, high-speed fiber Wi-Fi, and affordable iced drinks.',
+    amenities: ['Wi-Fi', 'Power outlets', 'A/C', 'Quiet zone'],
     coverUrl: '/images/bean-bloom-cover.png',
   },
   {
@@ -599,7 +643,7 @@ export const INITIAL_PLACES: AdminPlace[] = [
     name: 'Bang Bo Grill House',
     category: 'Restaurant',
     tier: 'Bronze',
-    status: 'Published',
+    status: 'Inactive',
     rating: 4.2,
     reviewsCount: 19,
     distanceLabel: '920 m',
@@ -608,7 +652,13 @@ export const INITIAL_PLACES: AdminPlace[] = [
     lat: 13.6094,
     lng: 100.8414,
     ownerName: 'Tawan R.',
+    hours: 'Tue–Sun · 16:00–23:00',
+    phone: '02 000 0489',
+    description:
+      'Casual evening grill serving skewers, rice bowls, and group platters near the Bang Bo night market.',
+    amenities: ['Outdoor seating', 'Takeaway', 'QR Payment'],
     coverUrl: '/images/reported-post-photo.png',
+    deactivationReason: 'Temporarily closed for kitchen renovation.',
   },
 ];
 
